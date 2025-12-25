@@ -2,7 +2,7 @@ fx_version 'cerulean'
 game 'gta5'
 
 name 'Illusion Queue'
-author 'T from Illusion Services'
+author 'TG10x from Illusion Services'
 version '1.0.0'
 description 'Advanced Discord Queue for your FiveM Server'
 
