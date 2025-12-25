@@ -1,8 +1,13 @@
 fx_version 'cerulean'
-games { 'gta5' }
+game 'gta5'
 
-author 'Illusion Services (T)'
-description 'Advanced Discord Queue'
+name 'Illusion Queue'
+author 'T from Illusion Services'
+version '1.0.0'
+description 'Advanced Discord Queue for your FiveM Server'
+
+server_only 'yes'
+lua54 'yes'
 
 server_scripts {
     'config.lua',
