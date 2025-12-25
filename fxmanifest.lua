@@ -6,9 +6,9 @@ description 'Advanced Discord Queue'
 
 server_scripts {
     'config.lua',
-    'server.lua',
+    'server.lua'
 }
 
 escrow_ignore {
-    'config.lua',
+    'config.lua'
 }
