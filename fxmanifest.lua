@@ -10,10 +10,10 @@ server_only 'yes'
 lua54 'yes'
 
 server_scripts {
-    'config.lua',
-    'server.lua'
+    'shared/*.lua',
+    'server/*.lua',
 }
 
 escrow_ignore {
-    'config.lua'
+    'shared/config.lua'
 }
