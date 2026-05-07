@@ -2,11 +2,10 @@
 -- Each theme returns an AdaptiveCard 1.5 body. Themes receive a `ctx` table:
 --   ctx.title            string  Card title (server brand)
 --   ctx.subtitle         string  Server short name / sub-brand
---   ctx.header           string  Long header text
---   ctx.disclaimer       string  Footer paragraph
---   ctx.footer           string  Tiny disclaimer line
---   ctx.banner           string  Banner image url
---   ctx.avatar           string  Player avatar url
+--   ctx.header           string  Long header text (e.g. "<Server> Queue")
+--   ctx.banner           string  Banner image url (only shown by `banner`/`compactbar`)
+--   ctx.brandIcon        string  Server logo url (hero/subhead icon for themes that use one)
+--   ctx.avatar           string  Connecting player's Discord avatar url
 --   ctx.discordTag       string  Player discord display name
 --   ctx.position         number  Queue position (1-based)
 --   ctx.queueSize        number  Total players in queue
@@ -15,9 +14,12 @@
 --   ctx.elapsed          string  Pretty-printed elapsed time (e.g. "1:09s")
 --   ctx.statusMessage    string  Rotating status line ("Synchronizing data...")
 --   ctx.loadingGif       string  Loading gif url
---   ctx.buttons          table   List of {title, url}
+--   ctx.defaultAvatar    string  Fallback avatar for waitlist rows
+--   ctx.buttons          table   List of {title, url} or {title, action}
 --   ctx.labels           table   { position, priority, time, tier, statusQueue, statusBoarding }
---   ctx.roleText         string  Newline-joined role list (used in some themes)
+--   ctx.roleText         string  Newline-joined role list
+--   ctx.waitlist         table   List of {pos, name, tier, points, avatar, self}
+--   ctx.waitlistTotal    number  Total queue size
 
 NexThemes = {}
 
@@ -25,11 +27,20 @@ NexThemes = {}
 -- Helpers
 -- ──────────────────────────────────────────────────────────────────────────────
 
-local function actions(buttons)
-    if not buttons or #buttons == 0 then return nil end
+local function actions(ctx)
+    local buttons = ctx and ctx.buttons or {}
+    if #buttons == 0 then return nil end
     local list = {}
     for _, b in ipairs(buttons) do
-        if b.title and b.url and b.url ~= "" then
+        if not b.title then
+            -- skip
+        elseif b.action == "waitlist" then
+            table.insert(list, {
+                type  = "Action.Submit",
+                title = b.title,
+                data  = { nex_action = "show_waitlist" }
+            })
+        elseif b.url and b.url ~= "" then
             table.insert(list, { type = "Action.OpenUrl", title = b.title, url = b.url })
         end
     end
@@ -37,64 +48,26 @@ local function actions(buttons)
     return list
 end
 
-local function actionSet(buttons, alignment)
-    local list = actions(buttons)
+local function actionSet(ctx, alignment, opts)
+    local list = actions(ctx)
     if not list then return nil end
-    return {
+    local set = {
         type = "ActionSet",
         horizontalAlignment = alignment or "Center",
         actions = list,
         spacing = "Medium"
     }
+    if not opts or opts.separator ~= false then
+        set.separator = true
+    end
+    return set
 end
 
 local function bannerImage(url)
     if not url or url == "" then return nil end
     return {
-        type = "Image",
-        url = url,
-        size = "Stretch",
-        horizontalAlignment = "Center",
-        spacing = "None"
-    }
-end
-
-local function brandRow(avatar, title, subtitle)
-    return {
-        type = "ColumnSet",
-        spacing = "Small",
-        columns = {
-            { type = "Column", width = "auto", verticalContentAlignment = "Center", items = { {
-                type = "Image", url = avatar, size = "Small", style = "Person"
-            } } },
-            { type = "Column", width = "stretch", verticalContentAlignment = "Center", items = {
-                { type = "TextBlock", text = title, weight = "Bolder", size = "Medium", wrap = true },
-                subtitle and { type = "TextBlock", text = subtitle, isSubtle = true, spacing = "None", size = "Small", wrap = true } or nil
-            } }
-        }
-    }
-end
-
-local function disclaimerBlock(ctx)
-    return {
-        type = "TextBlock",
-        text = ctx.disclaimer,
-        isSubtle = true,
-        wrap = true,
-        size = "Small",
-        spacing = "Medium"
-    }
-end
-
-local function footerBlock(ctx)
-    return {
-        type = "TextBlock",
-        text = ctx.footer,
-        isSubtle = true,
-        wrap = true,
-        size = "Small",
-        horizontalAlignment = "Center",
-        spacing = "Small"
+        type = "Image", url = url, size = "Stretch",
+        horizontalAlignment = "Center", spacing = "None"
     }
 end
 
@@ -102,310 +75,399 @@ local function appendIf(list, item)
     if item ~= nil then table.insert(list, item) end
 end
 
+local function metricColumn(value, label)
+    return {
+        type = "Column", width = "stretch", items = {
+            { type = "TextBlock", text = value,
+              weight = "Bolder", size = "Medium",
+              horizontalAlignment = "Center", wrap = true },
+            { type = "TextBlock", text = label,
+              isSubtle = true, size = "Small",
+              horizontalAlignment = "Center", spacing = "None" }
+        }
+    }
+end
+
 -- ──────────────────────────────────────────────────────────────────────────────
 -- Theme: classic
--- Centered card with banner, title, subtitle, divider, three-column metrics row.
+-- Hero server icon centered on the card, three-column metrics row below.
 -- ──────────────────────────────────────────────────────────────────────────────
 function NexThemes.classic(ctx)
     local body = {}
-    appendIf(body, bannerImage(ctx.banner))
-    appendIf(body, brandRow(ctx.avatar, ctx.title, ctx.discordTag))
     table.insert(body, {
-        type = "TextBlock", text = ctx.header, weight = "Bolder", size = "Medium",
+        type = "TextBlock", text = ctx.header,
+        weight = "Bolder", size = "Large",
         horizontalAlignment = "Center", spacing = "Medium", wrap = true
     })
-    table.insert(body, {
-        type = "Image", url = ctx.loadingGif, size = "Small",
-        horizontalAlignment = "Center", spacing = "Small"
-    })
+    if ctx.brandIcon and ctx.brandIcon ~= "" then
+        table.insert(body, {
+            type = "Image", url = ctx.brandIcon, size = "Medium",
+            horizontalAlignment = "Center", spacing = "Medium"
+        })
+    end
     table.insert(body, {
         type = "ColumnSet", separator = true, spacing = "Medium",
         columns = {
-            { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = ctx.position .. " of " .. ctx.queueSize, weight = "Bolder", horizontalAlignment = "Center" },
-                { type = "TextBlock", text = ctx.labels.position, isSubtle = true, size = "Small", horizontalAlignment = "Center", spacing = "None" }
-            } },
-            { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = ctx.tierName, weight = "Bolder", horizontalAlignment = "Center" },
-                { type = "TextBlock", text = ctx.labels.priority, isSubtle = true, size = "Small", horizontalAlignment = "Center", spacing = "None" }
-            } },
-            { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = ctx.elapsed, weight = "Bolder", horizontalAlignment = "Center" },
-                { type = "TextBlock", text = ctx.labels.time, isSubtle = true, size = "Small", horizontalAlignment = "Center", spacing = "None" }
-            } }
+            metricColumn(ctx.position .. " of " .. ctx.queueSize, ctx.labels.position),
+            metricColumn(ctx.tierName,                            ctx.labels.priority),
+            metricColumn(ctx.elapsed,                             ctx.labels.time)
         }
     })
-    table.insert(body, disclaimerBlock(ctx))
-    appendIf(body, actionSet(ctx.buttons, "Center"))
-    table.insert(body, footerBlock(ctx))
+    appendIf(body, actionSet(ctx, "Center"))
     return body
 end
 
 -- ──────────────────────────────────────────────────────────────────────────────
 -- Theme: banner
--- Wide banner top, bullet-list status with emoji icons.
+-- Wide promo banner inside the card, centered emoji-bullet status list.
 -- ──────────────────────────────────────────────────────────────────────────────
 function NexThemes.banner(ctx)
     local body = {}
     appendIf(body, bannerImage(ctx.banner))
-    appendIf(body, brandRow(ctx.avatar, ctx.title, ctx.subtitle))
     table.insert(body, {
-        type = "Container", separator = true, spacing = "Medium", items = {
-            { type = "TextBlock", text = "🔴  Your Queue Status", weight = "Bolder", wrap = true },
-            { type = "TextBlock", text = "📍  Position in queue " .. ctx.position .. " of " .. ctx.queueSize, wrap = true, spacing = "Small" },
-            { type = "TextBlock", text = "⭐  Priority tier: " .. ctx.tierName, wrap = true, spacing = "Small" },
-            { type = "TextBlock", text = "🟡  Priority points: " .. ctx.priorityPoints .. " pts", wrap = true, spacing = "Small" },
-            { type = "TextBlock", text = "🕒  Time in queue: " .. ctx.elapsed, wrap = true, spacing = "Small" }
+        type = "Container", spacing = "Medium",
+        horizontalAlignment = "Center",
+        items = {
+            { type = "TextBlock", text = "🔴  Your Queue Status",
+              weight = "Bolder", size = "Large",
+              horizontalAlignment = "Center", wrap = true },
+            { type = "TextBlock",
+              text = "📍  Position in queue: **" .. ctx.position .. " of " .. ctx.queueSize .. "**",
+              horizontalAlignment = "Center", wrap = true, spacing = "Small" },
+            { type = "TextBlock",
+              text = "⭐  Priority tier: **" .. ctx.tierName .. "**",
+              horizontalAlignment = "Center", wrap = true, spacing = "Small" },
+            { type = "TextBlock",
+              text = "🟡  Priority points: **" .. ctx.priorityPoints .. " pts**",
+              horizontalAlignment = "Center", wrap = true, spacing = "Small" },
+            { type = "TextBlock",
+              text = "🕒  Time in queue: **" .. ctx.elapsed .. "**",
+              horizontalAlignment = "Center", wrap = true, spacing = "Small" }
         }
     })
-    table.insert(body, disclaimerBlock(ctx))
-    appendIf(body, actionSet(ctx.buttons, "Center"))
-    table.insert(body, footerBlock(ctx))
+    appendIf(body, actionSet(ctx, "Center"))
     return body
 end
 
 -- ──────────────────────────────────────────────────────────────────────────────
 -- Theme: factset
--- Banner top, "Connecting to / SERVER" subhead, FactSet table of metrics.
+-- "Connecting to <SERVER>" subhead + tabular FactSet of metrics.
 -- ──────────────────────────────────────────────────────────────────────────────
 function NexThemes.factset(ctx)
     local body = {}
-    appendIf(body, bannerImage(ctx.banner))
-    appendIf(body, brandRow(ctx.avatar, ctx.title, ctx.discordTag))
     table.insert(body, {
-        type = "Container", separator = true, spacing = "Medium", items = {
-            { type = "TextBlock", text = "Connecting to", isSubtle = true, size = "Small", spacing = "None" },
-            { type = "TextBlock", text = ctx.subtitle, weight = "Bolder", size = "Medium", spacing = "None" }
+        type = "ColumnSet", separator = true, spacing = "Medium",
+        columns = {
+            { type = "Column", width = "auto", verticalContentAlignment = "Center",
+              items = { {
+                type = "Image", url = ctx.brandIcon, size = "Small", style = "Person"
+              } } },
+            { type = "Column", width = "stretch", verticalContentAlignment = "Center",
+              items = {
+                { type = "TextBlock", text = "Connecting to",
+                  isSubtle = true, size = "Small", spacing = "None" },
+                { type = "TextBlock", text = ctx.subtitle or ctx.title,
+                  weight = "Bolder", size = "Large", spacing = "None", wrap = true }
+              } }
         }
     })
     table.insert(body, {
-        type = "FactSet", spacing = "Medium", facts = {
-            { title = "📍 " .. ctx.labels.position, value = ctx.position .. "/" .. ctx.queueSize },
-            { title = "⭐ " .. ctx.labels.tier,     value = ctx.tierName .. " (" .. ctx.priorityPoints .. " pts)" },
-            { title = "🕒 Time Elapsed",            value = ctx.elapsed }
+        type = "FactSet", spacing = "Medium",
+        facts = {
+            { title = "🔓 " .. ctx.labels.position,
+              value = ctx.position .. "/" .. ctx.queueSize },
+            { title = "🏆 " .. ctx.labels.tier,
+              value = ctx.tierName .. " (" .. ctx.priorityPoints .. " pts)" },
+            { title = "⏱ Time Elapsed",
+              value = ctx.elapsed }
         }
     })
-    table.insert(body, disclaimerBlock(ctx))
-    appendIf(body, actionSet(ctx.buttons, "Center"))
-    table.insert(body, footerBlock(ctx))
+    appendIf(body, actionSet(ctx, "Left"))
     return body
 end
 
 -- ──────────────────────────────────────────────────────────────────────────────
 -- Theme: boardingpass
--- Boarding pass aesthetic: origin → destination, flight metrics rows.
+-- Airline-ticket aesthetic: Origin → ✈ → Destination + flight stat grid.
 -- ──────────────────────────────────────────────────────────────────────────────
 function NexThemes.boardingpass(ctx)
     local body = {}
-    appendIf(body, bannerImage(ctx.banner))
-    appendIf(body, brandRow(ctx.avatar, ctx.title, ctx.discordTag))
     table.insert(body, {
         type = "Container", separator = true, spacing = "Medium", items = {
-            { type = "TextBlock", text = "BOARDING PASS", isSubtle = true, size = "Small", horizontalAlignment = "Center", spacing = "None" },
-            { type = "TextBlock", text = ctx.subtitle, weight = "Bolder", size = "Large", horizontalAlignment = "Center", spacing = "None" }
+            { type = "TextBlock", text = "BOARDING PASS",
+              isSubtle = true, size = "Small",
+              horizontalAlignment = "Center", spacing = "None" },
+            { type = "TextBlock", text = ctx.subtitle,
+              weight = "Bolder", size = "ExtraLarge",
+              horizontalAlignment = "Center", spacing = "None" }
         }
     })
     table.insert(body, {
-        type = "ColumnSet", spacing = "Medium", columns = {
+        type = "ColumnSet", spacing = "Medium",
+        columns = {
             { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = "LOBBY", weight = "Bolder", size = "Large", horizontalAlignment = "Center" },
-                { type = "TextBlock", text = "Origin", isSubtle = true, size = "Small", horizontalAlignment = "Center", spacing = "None" }
+                { type = "TextBlock", text = "LOBBY", weight = "Bolder", size = "Large",
+                  horizontalAlignment = "Center" },
+                { type = "TextBlock", text = "Origin", isSubtle = true, size = "Small",
+                  horizontalAlignment = "Center", spacing = "None" }
             } },
             { type = "Column", width = "auto", verticalContentAlignment = "Center", items = {
-                { type = "TextBlock", text = "✈", size = "ExtraLarge", horizontalAlignment = "Center" }
+                { type = "TextBlock", text = "✈", size = "ExtraLarge",
+                  horizontalAlignment = "Center" }
             } },
             { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = string.upper(ctx.subtitle), weight = "Bolder", size = "Large", horizontalAlignment = "Center", wrap = true },
-                { type = "TextBlock", text = "Destination", isSubtle = true, size = "Small", horizontalAlignment = "Center", spacing = "None" }
+                { type = "TextBlock", text = string.upper(ctx.subtitle),
+                  weight = "Bolder", size = "Large",
+                  horizontalAlignment = "Center", wrap = true },
+                { type = "TextBlock", text = "Destination", isSubtle = true, size = "Small",
+                  horizontalAlignment = "Center", spacing = "None" }
             } }
         }
     })
     table.insert(body, {
-        type = "ColumnSet", separator = true, spacing = "Medium", columns = {
+        type = "ColumnSet", separator = true, spacing = "Medium",
+        columns = {
             { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = "Flight Status", isSubtle = true, size = "Small" },
-                { type = "TextBlock", text = string.upper(ctx.position == 1 and ctx.labels.statusBoarding or ctx.labels.statusQueue), weight = "Bolder", spacing = "None" }
+                { type = "TextBlock", text = "Flight Status",
+                  isSubtle = true, size = "Small" },
+                { type = "TextBlock",
+                  text = string.upper(ctx.position == 1 and ctx.labels.statusBoarding or ctx.labels.statusQueue),
+                  weight = "Bolder", spacing = "None" }
             } },
             { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = "Queue Position", isSubtle = true, size = "Small", horizontalAlignment = "Center" },
-                { type = "TextBlock", text = ctx.position .. " of " .. ctx.queueSize, weight = "Bolder", horizontalAlignment = "Center", spacing = "None" }
+                { type = "TextBlock", text = "Queue Position",
+                  isSubtle = true, size = "Small", horizontalAlignment = "Center" },
+                { type = "TextBlock",
+                  text = ctx.position .. " of " .. ctx.queueSize,
+                  weight = "Bolder", horizontalAlignment = "Center", spacing = "None" }
             } },
             { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = "Priority Pts", isSubtle = true, size = "Small", horizontalAlignment = "Right" },
-                { type = "TextBlock", text = tostring(ctx.priorityPoints), weight = "Bolder", horizontalAlignment = "Right", spacing = "None" }
+                { type = "TextBlock", text = "Priority Pts",
+                  isSubtle = true, size = "Small", horizontalAlignment = "Right" },
+                { type = "TextBlock", text = tostring(ctx.priorityPoints),
+                  weight = "Bolder", horizontalAlignment = "Right", spacing = "None" }
             } }
         }
     })
     table.insert(body, {
-        type = "ColumnSet", spacing = "Medium", columns = {
+        type = "ColumnSet", spacing = "Medium",
+        columns = {
             { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = "Passenger", isSubtle = true, size = "Small" },
-                { type = "TextBlock", text = ctx.discordTag, weight = "Bolder", spacing = "None", wrap = true }
+                { type = "TextBlock", text = "Passenger",
+                  isSubtle = true, size = "Small" },
+                { type = "TextBlock", text = ctx.discordTag,
+                  weight = "Bolder", spacing = "None", wrap = true }
             } },
             { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = "Time Waited", isSubtle = true, size = "Small", horizontalAlignment = "Center" },
-                { type = "TextBlock", text = ctx.elapsed, weight = "Bolder", horizontalAlignment = "Center", spacing = "None" }
+                { type = "TextBlock", text = "Time Waited",
+                  isSubtle = true, size = "Small", horizontalAlignment = "Center" },
+                { type = "TextBlock", text = ctx.elapsed,
+                  weight = "Bolder", horizontalAlignment = "Center", spacing = "None" }
             } },
             { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = "Boarding Class", isSubtle = true, size = "Small", horizontalAlignment = "Right" },
-                { type = "TextBlock", text = ctx.tierName, weight = "Bolder", horizontalAlignment = "Right", spacing = "None" }
+                { type = "TextBlock", text = "Boarding Class",
+                  isSubtle = true, size = "Small", horizontalAlignment = "Right" },
+                { type = "TextBlock", text = ctx.tierName,
+                  weight = "Bolder", horizontalAlignment = "Right", spacing = "None" }
             } }
         }
     })
-    table.insert(body, disclaimerBlock(ctx))
-    appendIf(body, actionSet(ctx.buttons, "Center"))
-    table.insert(body, footerBlock(ctx))
+    appendIf(body, actionSet(ctx, "Center"))
     return body
 end
 
 -- ──────────────────────────────────────────────────────────────────────────────
 -- Theme: compactbar
--- Avatar+name on the left, action buttons on the right (compact),
--- bullet list with right-aligned values.
+-- Wide banner inside card. Avatar+name row with buttons inline on the right.
+-- Bullet status list with right-aligned values.
 -- ──────────────────────────────────────────────────────────────────────────────
 function NexThemes.compactbar(ctx)
     local body = {}
     appendIf(body, bannerImage(ctx.banner))
-    -- top bar: avatar+name | buttons
+
     local topRowColumns = {
         { type = "Column", width = "auto", verticalContentAlignment = "Center", items = { {
             type = "Image", url = ctx.avatar, size = "Small", style = "Person"
         } } },
         { type = "Column", width = "stretch", verticalContentAlignment = "Center", items = {
-            { type = "TextBlock", text = ctx.title, weight = "Bolder", size = "Medium", wrap = true },
-            { type = "TextBlock", text = ctx.discordTag, isSubtle = true, size = "Small", spacing = "None", wrap = true }
+            { type = "TextBlock", text = ctx.discordTag,
+              weight = "Bolder", size = "Large", wrap = true },
+            { type = "TextBlock", text = "Connecting player",
+              isSubtle = true, size = "Small", spacing = "None", wrap = true }
         } }
     }
-    local rightActions = actionSet(ctx.buttons, "Right")
+    -- Inline buttons on the right (no auto-separator since it's nested in a Column)
+    local rightActions = actionSet(ctx, "Right", { separator = false })
     if rightActions then
         table.insert(topRowColumns, {
-            type = "Column", width = "auto", verticalContentAlignment = "Center", items = { rightActions }
+            type = "Column", width = "auto", verticalContentAlignment = "Center",
+            items = { rightActions }
         })
     end
-    table.insert(body, { type = "ColumnSet", spacing = "Small", columns = topRowColumns })
-
-    -- two-column status: bullets left, values right
     table.insert(body, {
-        type = "ColumnSet", separator = true, spacing = "Medium", columns = {
-            { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = "🔴  Your Queue Status", weight = "Bolder", wrap = true },
-                { type = "TextBlock", text = "📍  Position in queue", spacing = "Small" },
-                { type = "TextBlock", text = "⭐  Priority tier",      spacing = "Small" },
-                { type = "TextBlock", text = "🟡  Priority points",    spacing = "Small" },
-                { type = "TextBlock", text = "🕒  Time in queue",      spacing = "Small" }
-            } },
-            { type = "Column", width = "auto", items = {
-                { type = "TextBlock", text = " ", spacing = "None" },
-                { type = "TextBlock", text = ctx.position .. " of " .. ctx.queueSize, horizontalAlignment = "Right", spacing = "Small", weight = "Bolder" },
-                { type = "TextBlock", text = ctx.tierName,                              horizontalAlignment = "Right", spacing = "Small", weight = "Bolder" },
-                { type = "TextBlock", text = ctx.priorityPoints .. " pts",              horizontalAlignment = "Right", spacing = "Small", weight = "Bolder" },
-                { type = "TextBlock", text = ctx.elapsed,                               horizontalAlignment = "Right", spacing = "Small", weight = "Bolder" }
-            } }
+        type = "ColumnSet", spacing = "Medium", columns = topRowColumns
+    })
+
+    -- Status: each label/value pair on its own row so they align perfectly.
+    local function statusRow(label, value)
+        return {
+            type = "ColumnSet", spacing = "Small",
+            columns = {
+                { type = "Column", width = "stretch", verticalContentAlignment = "Center",
+                  items = { {
+                    type = "TextBlock", text = label, wrap = true
+                  } } },
+                { type = "Column", width = "auto", verticalContentAlignment = "Center",
+                  items = { {
+                    type = "TextBlock", text = value, weight = "Bolder",
+                    horizontalAlignment = "Right"
+                  } } }
+            }
+        }
+    end
+
+    table.insert(body, {
+        type = "Container", separator = true, spacing = "Medium",
+        items = {
+            { type = "TextBlock", text = "🔴  Your Queue Status",
+              weight = "Bolder", size = "Large", wrap = true },
+            statusRow("📍  Position in queue",
+                      ctx.position .. " of " .. ctx.queueSize),
+            statusRow("⭐  Priority tier", ctx.tierName),
+            statusRow("🟡  Priority points",
+                      ctx.priorityPoints .. " pts"),
+            statusRow("🕒  Time in queue", ctx.elapsed)
         }
     })
-    table.insert(body, disclaimerBlock(ctx))
-    table.insert(body, footerBlock(ctx))
     return body
 end
 
 -- ──────────────────────────────────────────────────────────────────────────────
 -- Theme: minimal
--- Banner + "You are in the queue" headline + plain Position/Priority/Time rows.
+-- Plain "You are in the queue!" with three short text rows. No banner, no
+-- disclaimer paragraph — just the essentials. Buttons left-aligned.
 -- ──────────────────────────────────────────────────────────────────────────────
 function NexThemes.minimal(ctx)
     local body = {}
-    appendIf(body, bannerImage(ctx.banner))
-    appendIf(body, brandRow(ctx.avatar, ctx.title, nil))
     table.insert(body, {
-        type = "TextBlock", text = "You are in the queue",
-        weight = "Bolder", size = "Medium", spacing = "Medium", wrap = true
+        type = "TextBlock", text = "You are in the queue!",
+        weight = "Bolder", size = "Large", spacing = "Medium", wrap = true
     })
     table.insert(body, {
-        type = "TextBlock", text = "📍  Position: " .. ctx.position .. "/" .. ctx.queueSize,
+        type = "TextBlock",
+        text = "🔓 Position: " .. ctx.position .. " / " .. ctx.queueSize,
         wrap = true, spacing = "Small"
     })
     table.insert(body, {
-        type = "TextBlock", text = "⭐  Priority: " .. ctx.tierName .. " (" .. ctx.priorityPoints .. " pts)",
+        type = "TextBlock",
+        text = "🏆 Priority: " .. ctx.tierName .. " (" .. ctx.priorityPoints .. " pts)",
         wrap = true, spacing = "Small"
     })
     table.insert(body, {
         type = "TextBlock", text = "Time Elapsed: " .. ctx.elapsed,
         isSubtle = true, wrap = true, spacing = "Small"
     })
-    table.insert(body, disclaimerBlock(ctx))
-    appendIf(body, actionSet(ctx.buttons, "Left"))
-    table.insert(body, footerBlock(ctx))
+    appendIf(body, actionSet(ctx, "Left"))
     return body
 end
 
 -- ──────────────────────────────────────────────────────────────────────────────
--- Theme: neon
--- Banner top + lightning/diamond emoji styling, role breakdown panel.
+-- Theme: centered (NEW)
+-- Hero-style identity card: big centered name, tier subtitle,
+-- prominent "#N of M" position line.
 -- ──────────────────────────────────────────────────────────────────────────────
-function NexThemes.neon(ctx)
+function NexThemes.centered(ctx)
     local body = {}
-    appendIf(body, bannerImage(ctx.banner))
-    appendIf(body, brandRow(ctx.avatar, "⚡ " .. ctx.title, ctx.discordTag))
-    table.insert(body, {
-        type = "TextBlock", text = "💎  " .. ctx.tierName .. "  •  " .. ctx.priorityPoints .. " pts",
-        weight = "Bolder", size = "Medium", color = "Accent",
-        horizontalAlignment = "Center", spacing = "Medium", wrap = true
-    })
-    table.insert(body, {
-        type = "ColumnSet", separator = true, spacing = "Medium", columns = {
-            { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = "▰▰  POSITION",   isSubtle = true, size = "Small", horizontalAlignment = "Center" },
-                { type = "TextBlock", text = ctx.position .. " / " .. ctx.queueSize, weight = "Bolder", size = "Large", horizontalAlignment = "Center", color = "Accent", spacing = "None" }
-            } },
-            { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = "▰▰  WAIT TIME",  isSubtle = true, size = "Small", horizontalAlignment = "Center" },
-                { type = "TextBlock", text = ctx.elapsed, weight = "Bolder", size = "Large", horizontalAlignment = "Center", color = "Accent", spacing = "None" }
-            } }
-        }
-    })
-    if ctx.roleText and ctx.roleText ~= "" then
+
+    if ctx.brandIcon and ctx.brandIcon ~= "" then
         table.insert(body, {
-            type = "Container", separator = true, spacing = "Medium", items = {
-                { type = "TextBlock", text = "✦ Active Roles", weight = "Bolder", spacing = "None" },
-                { type = "TextBlock", text = ctx.roleText, wrap = true, isSubtle = true, spacing = "Small" }
-            }
+            type = "Image", url = ctx.brandIcon, size = "Medium",
+            horizontalAlignment = "Center", spacing = "Large"
         })
     end
-    table.insert(body, disclaimerBlock(ctx))
-    appendIf(body, actionSet(ctx.buttons, "Center"))
-    table.insert(body, footerBlock(ctx))
-    return body
-end
-
--- ──────────────────────────────────────────────────────────────────────────────
--- Theme: stealth
--- Text-only minimalist (no banner). Designed for low-distraction UIs.
--- ──────────────────────────────────────────────────────────────────────────────
-function NexThemes.stealth(ctx)
-    local body = {}
     table.insert(body, {
-        type = "TextBlock", text = ctx.title, weight = "Bolder",
-        size = "Medium", horizontalAlignment = "Center"
+        type = "TextBlock", text = ctx.discordTag,
+        weight = "Bolder", size = "ExtraLarge",
+        horizontalAlignment = "Center", spacing = "Small", wrap = true
     })
     table.insert(body, {
-        type = "TextBlock", text = ctx.subtitle, isSubtle = true, size = "Small",
+        type = "TextBlock",
+        text = ctx.tierName .. " · " .. ctx.priorityPoints .. " pts",
+        isSubtle = true, size = "Small",
         horizontalAlignment = "Center", spacing = "None"
     })
     table.insert(body, {
-        type = "TextBlock", text = ctx.statusMessage, weight = "Bolder",
-        horizontalAlignment = "Center", spacing = "Medium", wrap = true
+        type = "TextBlock",
+        text = "#" .. ctx.position .. " of " .. ctx.queueSize,
+        weight = "Bolder", size = "ExtraLarge",
+        horizontalAlignment = "Center", spacing = "Medium",
+        separator = true
     })
     table.insert(body, {
-        type = "FactSet", spacing = "Medium", facts = {
-            { title = ctx.labels.position, value = ctx.position .. " of " .. ctx.queueSize },
-            { title = ctx.labels.tier,     value = ctx.tierName },
-            { title = ctx.labels.priority, value = ctx.priorityPoints .. " pts" },
-            { title = ctx.labels.time,     value = ctx.elapsed }
+        type = "TextBlock", text = "Queue Position",
+        isSubtle = true, size = "Small",
+        horizontalAlignment = "Center", spacing = "None"
+    })
+    table.insert(body, {
+        type = "TextBlock", text = "🕒  " .. ctx.elapsed,
+        horizontalAlignment = "Center", spacing = "Medium"
+    })
+    appendIf(body, actionSet(ctx, "Center"))
+    return body
+end
+
+-- ──────────────────────────────────────────────────────────────────────────────
+-- Theme: cards (NEW)
+-- Three separated stat cards (each in its own "emphasis" container so they
+-- visually distinct). Player identity strip across the top.
+-- ──────────────────────────────────────────────────────────────────────────────
+local function statCard(value, labelEmoji, labelText)
+    return {
+        type = "Column", width = "stretch", items = { {
+            type = "Container", style = "emphasis", spacing = "None",
+            items = {
+                { type = "TextBlock", text = value,
+                  weight = "Bolder", size = "Medium",
+                  horizontalAlignment = "Center", wrap = true },
+                { type = "TextBlock", text = labelEmoji .. "  " .. labelText,
+                  isSubtle = true, size = "Small",
+                  horizontalAlignment = "Center", spacing = "Small" }
+            }
+        } }
+    }
+end
+
+function NexThemes.cards(ctx)
+    local body = {}
+
+    -- Player identity strip
+    table.insert(body, {
+        type = "ColumnSet", separator = true, spacing = "Medium",
+        columns = {
+            { type = "Column", width = "auto", verticalContentAlignment = "Center",
+              items = { {
+                type = "Image", url = ctx.avatar, size = "Small", style = "Person"
+              } } },
+            { type = "Column", width = "stretch", verticalContentAlignment = "Center",
+              items = {
+                { type = "TextBlock", text = ctx.discordTag,
+                  weight = "Bolder", size = "Large", color = "Accent", wrap = true },
+                { type = "TextBlock", text = "Connecting player",
+                  isSubtle = true, size = "Small", spacing = "None" }
+              } }
         }
     })
-    table.insert(body, disclaimerBlock(ctx))
-    appendIf(body, actionSet(ctx.buttons, "Center"))
-    table.insert(body, footerBlock(ctx))
+
+    -- Three stat cards
+    table.insert(body, {
+        type = "ColumnSet", separator = true, spacing = "Medium",
+        columns = {
+            statCard(ctx.position .. " / " .. ctx.queueSize, "📍", ctx.labels.position),
+            statCard(ctx.tierName,                            "🏆", ctx.labels.tier),
+            statCard(ctx.elapsed,                             "🕒", "Elapsed")
+        }
+    })
+    appendIf(body, actionSet(ctx, "Left"))
     return body
 end
 
@@ -413,7 +475,7 @@ end
 -- Public dispatcher
 -- ──────────────────────────────────────────────────────────────────────────────
 
-NEX_THEME_LIST = { "classic", "banner", "factset", "boardingpass", "compactbar", "minimal", "neon", "stealth" }
+NEX_THEME_LIST = { "classic", "banner", "factset", "boardingpass", "compactbar", "minimal", "centered", "cards" }
 
 function BuildNexCard(themeName, ctx)
     local builder = NexThemes[themeName] or NexThemes.classic
@@ -422,5 +484,131 @@ function BuildNexCard(themeName, ctx)
         version = "1.5",
         ['$schema'] = "http://adaptivecards.io/schemas/adaptive-card.json",
         body    = builder(ctx)
+    }
+end
+
+-- ──────────────────────────────────────────────────────────────────────────────
+-- Public: pre-queue loading card. Used to show "Establishing connection",
+-- "Checking roles and priority", "All checks passed" sequentially before
+-- the player drops into the main themed queue card.
+-- ──────────────────────────────────────────────────────────────────────────────
+function BuildLoadingCard(brandIcon, loadingGif, phase, subtext)
+    local body = {}
+    if brandIcon and brandIcon ~= "" then
+        table.insert(body, {
+            type = "Image", url = brandIcon, size = "Medium",
+            horizontalAlignment = "Center", spacing = "Large"
+        })
+    end
+    table.insert(body, {
+        type = "TextBlock", text = phase,
+        weight = "Bolder", size = "Large",
+        horizontalAlignment = "Center",
+        spacing = "Medium", wrap = true
+    })
+    if subtext and subtext ~= "" then
+        table.insert(body, {
+            type = "TextBlock", text = subtext,
+            isSubtle = true, wrap = true,
+            horizontalAlignment = "Center", spacing = "Small"
+        })
+    end
+    if loadingGif and loadingGif ~= "" then
+        table.insert(body, {
+            type = "Image", url = loadingGif, size = "Small",
+            horizontalAlignment = "Center", spacing = "Medium"
+        })
+    end
+    return {
+        type    = "AdaptiveCard",
+        version = "1.5",
+        ['$schema'] = "http://adaptivecards.io/schemas/adaptive-card.json",
+        body    = body
+    }
+end
+
+-- ──────────────────────────────────────────────────────────────────────────────
+-- Public: full-screen Wait List page (rendered when the player clicks the
+-- "Wait List" button). The page is static — clock does not tick on it — so
+-- the list stays put until the player clicks ← Back.
+-- ──────────────────────────────────────────────────────────────────────────────
+function BuildWaitlistPage(ctx)
+    local body = {}
+
+    table.insert(body, {
+        type = "ColumnSet", separator = true, spacing = "Medium",
+        columns = {
+            { type = "Column", width = "auto", verticalContentAlignment = "Center", items = { {
+                type = "Image", url = ctx.brandIcon, size = "Small", style = "Person"
+            } } },
+            { type = "Column", width = "stretch", verticalContentAlignment = "Center", items = {
+                { type = "TextBlock", text = "Wait List",
+                  isSubtle = true, size = "Small", spacing = "None" },
+                { type = "TextBlock", text = ctx.subtitle or ctx.title,
+                  weight = "Bolder", size = "Medium", spacing = "None", wrap = true }
+            } }
+        }
+    })
+
+    local total = (ctx.waitlistTotal) or (ctx.waitlist and #ctx.waitlist) or 0
+    local shown = (ctx.waitlist and #ctx.waitlist) or 0
+    local caption
+    if total == 0 then
+        caption = "Queue is empty"
+    elseif shown < total then
+        caption = "Top " .. shown .. " players in queue"
+    elseif total == 1 then
+        caption = "1 player in queue"
+    else
+        caption = total .. " players in queue"
+    end
+    table.insert(body, {
+        type = "TextBlock", text = caption,
+        isSubtle = true, size = "Small", spacing = "Medium"
+    })
+
+    if ctx.waitlist then
+        for _, entry in ipairs(ctx.waitlist) do
+            local nameText  = "#" .. entry.pos .. " | " .. (entry.name or "Unknown")
+            local nameBlock = {
+                type = "TextBlock", text = nameText, wrap = true, weight = "Bolder"
+            }
+            if entry.self then nameBlock.color = "Accent" end
+
+            table.insert(body, {
+                type = "ColumnSet", spacing = "Small",
+                columns = {
+                    { type = "Column", width = "auto", verticalContentAlignment = "Center", items = { {
+                        type = "Image",
+                        url  = entry.avatar or ctx.defaultAvatar,
+                        size = "Small", style = "Person"
+                    } } },
+                    { type = "Column", width = "stretch", verticalContentAlignment = "Center",
+                      items = { nameBlock } },
+                    { type = "Column", width = "auto", verticalContentAlignment = "Center", items = { {
+                        type = "TextBlock", text = (entry.points or 0) .. " pts",
+                        isSubtle = true
+                    } } }
+                }
+            })
+        end
+    end
+
+    table.insert(body, {
+        type = "ActionSet", separator = true, spacing = "Medium",
+        horizontalAlignment = "Left",
+        actions = { {
+            type  = "Action.Submit",
+            title = "← Back",
+            data  = { nex_action = "show_main" }
+        } }
+    })
+
+
+    return {
+        type    = "AdaptiveCard",
+        version = "1.5",
+        ['$schema'] = "http://adaptivecards.io/schemas/adaptive-card.json",
+        body    = body
     }
 end
