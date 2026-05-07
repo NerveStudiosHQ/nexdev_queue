@@ -67,8 +67,8 @@ Config.Server = {
 -- ────────────────────────────────────────────────────────────────────────────
 Config.Interface = {
     -- ── Branding ────────────────────────────────────────────────────────
-    ServerName      = "Divine LA",                  -- full server name
-    ServerShortName = "Divine LA",                  -- short name (boarding-pass / factset themes)
+    ServerName      = "PUT YOUR SERVER NAME",                  -- full server name
+    ServerShortName = "SERVER NAME",                  -- short name (boarding-pass / factset themes)
     Title           = "Queue System",               -- card title bar
     Header          = "Priority Queue",             -- header text on classic theme
 
@@ -92,7 +92,7 @@ Config.Interface = {
 
     -- ── Theme ───────────────────────────────────────────────────────────
     -- One of: classic | banner | factset | boardingpass | compactbar | minimal | centered | cards
-    Theme           = "compactbar",
+    Theme           = "classic",
 
     -- ── Labels (shown on cards, translate freely) ───────────────────────
     PosLabel        = "Position",
