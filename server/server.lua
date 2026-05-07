@@ -57,9 +57,19 @@ local function BuildRoleBreakdown(roleIds)
     return table.concat(lines, "\n"), total
 end
 
+local System_Boot_Error = nil
+
 local function ValidateConfig()
-    if Config.Server.DiscordBotToken == "" or Config.Server.DiscordBotToken == "INVALID" or Config.Server.DiscordBotToken == "YOUR_TOKEN" then
-        SystemLog("ERROR", "Discord bot token is not configured. Set the discord_bot_token convar.")
+    local token = Config.Server.DiscordBotToken
+    if not token or token == "" or token == "INVALID" or token == "YOUR_TOKEN" then
+        System_Boot_Error = "Server misconfigured: discord_bot_token convar is not set."
+        SystemLog("ERROR", "Discord bot token is not configured. Set the discord_bot_token convar in server.cfg.")
+        return false
+    end
+    local guild = Config.Server.DiscordServerID
+    if not guild or guild == "" or guild:find("REPLACE_ME") then
+        System_Boot_Error = "Server misconfigured: Config.Server.DiscordServerID is not set."
+        SystemLog("ERROR", "Config.Server.DiscordServerID is still a placeholder. Edit config.lua.")
         return false
     end
     return true
@@ -171,7 +181,16 @@ AddEventHandler("playerConnecting", function(name, kick, defer)
     local _src = source
     defer.defer()
 
-    while not System_Boot_Complete do Wait(500) end
+    -- Wait up to ~30s for boot, then surface a clear error instead of hanging forever.
+    local waited = 0
+    while not System_Boot_Complete do
+        if System_Boot_Error then defer.done(System_Boot_Error) return end
+        Wait(500); waited = waited + 500
+        if waited >= 30000 then
+            defer.done("NEX Queue is still booting. Please try again in a moment.")
+            return
+        end
+    end
 
     local discordId
     for i = 0, GetNumPlayerIdentifiers(_src) - 1 do
@@ -358,12 +377,14 @@ Citizen.CreateThread(function()
 
     if not ValidateConfig() then return end
 
-    local success = false
-    while not success do
+    local success, attempts, lastCode = false, 0, nil
+    while not success and attempts < 3 do
+        attempts = attempts + 1
         local p = promise.new()
         PerformHttpRequest(
             "https://discord.com/api/v9/guilds/" .. Config.Server.DiscordServerID .. "/roles",
             function(code, res)
+                lastCode = code
                 if code == 200 then
                     local roles = json.decode(res)
                     for _, role in ipairs(roles) do Role_Cache[role.id] = role.name end
@@ -378,9 +399,24 @@ Citizen.CreateThread(function()
         )
         Citizen.Await(p)
         if not success then
-            SystemLog("ERROR", "Failed to fetch Discord roles. Retrying in 60s.")
-            Wait(60000)
+            SystemLog("ERROR", ("Failed to fetch Discord roles (HTTP %s, attempt %d/3). Retrying in 15s.")
+                :format(tostring(lastCode), attempts))
+            Wait(15000)
         end
+    end
+
+    if not success then
+        if lastCode == 401 then
+            System_Boot_Error = "Server misconfigured: Discord bot token rejected (401). Check your discord_bot_token convar."
+        elseif lastCode == 404 then
+            System_Boot_Error = "Server misconfigured: Discord guild not found (404). Check Config.Server.DiscordServerID."
+        elseif lastCode == 403 then
+            System_Boot_Error = "Server misconfigured: Discord bot lacks permissions (403). Re-invite the bot to your guild."
+        else
+            System_Boot_Error = "Server misconfigured: Could not reach Discord (HTTP " .. tostring(lastCode) .. ")."
+        end
+        SystemLog("ERROR", System_Boot_Error)
+        return
     end
 
     UpdateGuildCache()
