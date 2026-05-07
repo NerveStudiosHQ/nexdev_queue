@@ -61,9 +61,9 @@ local System_Boot_Error = nil
 
 local function ValidateConfig()
     local token = Config.Server.DiscordBotToken
-    if not token or token == "" or token == "INVALID" or token == "YOUR_TOKEN" then
-        System_Boot_Error = "Server misconfigured: discord_bot_token convar is not set."
-        SystemLog("ERROR", "Discord bot token is not configured. Set the discord_bot_token convar in server.cfg.")
+    if not token or token == "" or token:find("REPLACE_ME") or token == "INVALID" or token == "YOUR_TOKEN" then
+        System_Boot_Error = "Server misconfigured: Config.Server.DiscordBotToken is not set."
+        SystemLog("ERROR", "Discord bot token is not configured. Edit config.lua and paste your bot token.")
         return false
     end
     local guild = Config.Server.DiscordServerID
@@ -177,6 +177,15 @@ AddEventHandler('playerJoining', function()
     end
 end)
 
+local function ShowLoadingPhase(defer, phase, subtext)
+    local card = BuildLoadingCard(
+        Config.Interface.ServerIcon,
+        Config.Interface.LoadingGif,
+        phase, subtext
+    )
+    defer.presentCard(json.encode(card))
+end
+
 AddEventHandler("playerConnecting", function(name, kick, defer)
     local _src = source
     defer.defer()
@@ -191,6 +200,12 @@ AddEventHandler("playerConnecting", function(name, kick, defer)
             return
         end
     end
+
+    -- ── Phase 1: Establishing connection ──────────────────────────────────
+    ShowLoadingPhase(defer,
+        "Establishing connection",
+        "Verifying your identity with Discord...")
+    Wait(800)
 
     local discordId
     for i = 0, GetNumPlayerIdentifiers(_src) - 1 do
@@ -208,58 +223,79 @@ AddEventHandler("playerConnecting", function(name, kick, defer)
         end
     end
 
+    -- Fetch member data and await the response so we can run the loading
+    -- sequence sequentially around it.
+    local memberPromise = promise.new()
     PerformHttpRequest(
         "https://discord.com/api/v9/guilds/" .. Config.Server.DiscordServerID .. "/members/" .. discordId,
         function(code, res)
-            if code ~= 200 then
-                defer.done("Verification failed. Join our Discord.")
-                return
-            end
+            memberPromise:resolve({ code = code, res = res })
+        end,
+        "GET", nil,
+        { Authorization = "Bot " .. Config.Server.DiscordBotToken }
+    )
+    local result = Citizen.Await(memberPromise)
+    if result.code ~= 200 then
+        defer.done("Verification failed. Join our Discord.")
+        return
+    end
+    local data = json.decode(result.res)
 
-            local data = json.decode(res)
-            local discordTag = (data.user and (data.user.global_name or data.user.username)) or "Unknown"
-            local avatarUrl = (data.user and data.user.avatar)
-                and ("https://cdn.discordapp.com/avatars/" .. discordId .. "/" .. data.user.avatar .. ".png")
-                or Config.Interface.DefaultAvatar
+    -- ── Phase 2: Checking roles and priority ──────────────────────────────
+    ShowLoadingPhase(defer,
+        "Checking roles and priority",
+        "Confirming your access tier and queue placement...")
+    Wait(800)
 
-            -- Empty RequiredRoles means "open server" (no whitelist).
-            local requiredRoles = Config.Permissions.RequiredRoles or {}
-            local bypassRoles   = Config.Permissions.BypassRoles   or {}
-            local priorityMap   = Config.Permissions.PriorityLevels or {}
+    local discordTag = (data.user and (data.user.global_name or data.user.username)) or "Unknown"
+    local avatarUrl = (data.user and data.user.avatar)
+        and ("https://cdn.discordapp.com/avatars/" .. discordId .. "/" .. data.user.avatar .. ".png")
+        or Config.Interface.DefaultAvatar
 
-            local totalPoints = 0
-            local canJoin     = (#requiredRoles == 0)
-            local canBypass   = false
+    -- Empty RequiredRoles means "open server" (no whitelist).
+    local requiredRoles = Config.Permissions.RequiredRoles or {}
+    local bypassRoles   = Config.Permissions.BypassRoles   or {}
+    local priorityMap   = Config.Permissions.PriorityLevels or {}
 
-            for _, rid in pairs(data.roles or {}) do
-                if not canJoin then
-                    for _, req in ipairs(requiredRoles) do if rid == req then canJoin = true break end end
-                end
-                if not canBypass then
-                    for _, byp in ipairs(bypassRoles) do if rid == byp then canBypass = true break end end
-                end
-                local p = priorityMap[rid]
-                if p then totalPoints = totalPoints + p end
-            end
-            if not canJoin then defer.done("You are not whitelisted.") return end
+    local totalPoints = 0
+    local canJoin     = (#requiredRoles == 0)
+    local canBypass   = false
 
-            local effectivePriority = canBypass and 999999 or totalPoints
+    for _, rid in pairs(data.roles or {}) do
+        if not canJoin then
+            for _, req in ipairs(requiredRoles) do if rid == req then canJoin = true break end end
+        end
+        if not canBypass then
+            for _, byp in ipairs(bypassRoles) do if rid == byp then canBypass = true break end end
+        end
+        local p = priorityMap[rid]
+        if p then totalPoints = totalPoints + p end
+    end
+    if not canJoin then defer.done("You are not whitelisted.") return end
 
-            Queue_Database[_src] = {
-                name        = name,
-                discordId   = discordId,
-                discordName = discordTag,
-                priority    = effectivePriority,
-                avatar      = avatarUrl,
-                roles       = data.roles or {},
-                start       = os.time()
-            }
-            DispatchLiveFeed()
+    local effectivePriority = canBypass and 999999 or totalPoints
 
-            local roleText  = BuildRoleBreakdown(data.roles)
-            local waitDuration = math.random(30, 60)
-            local startTime = os.time()
-            local statusMessages = {
+    Queue_Database[_src] = {
+        name        = name,
+        discordId   = discordId,
+        discordName = discordTag,
+        priority    = effectivePriority,
+        avatar      = avatarUrl,
+        roles       = data.roles or {},
+        start       = os.time()
+    }
+    DispatchLiveFeed()
+
+    -- ── Phase 3: All checks passed ────────────────────────────────────────
+    ShowLoadingPhase(defer,
+        "All checks passed",
+        "Welcome — placing you in the queue...")
+    Wait(800)
+
+    local roleText  = BuildRoleBreakdown(data.roles)
+    local waitDuration = math.random(30, 60)
+    local startTime = os.time()
+    local statusMessages = {
                 "Synchronizing data...",
                 "Verifying Discord roles...",
                 "Checking server slots...",
@@ -268,6 +304,8 @@ AddEventHandler("playerConnecting", function(name, kick, defer)
             }
 
             Citizen.CreateThread(function()
+                local viewMode = "main"
+
                 while Queue_Database[_src] do
                     local elapsedSec = os.time() - startTime
 
@@ -283,13 +321,31 @@ AddEventHandler("playerConnecting", function(name, kick, defer)
                     local pos = 0
                     for i, p in ipairs(sorted) do if p.id == _src then pos = i break end end
 
+                    -- Build the wait list shown by the "Wait List" page.
+                    -- Cap to keep the AdaptiveCard payload reasonable.
+                    local WAITLIST_CAP = 25
+                    local waitlist = {}
+                    for i, entry in ipairs(sorted) do
+                        if i > WAITLIST_CAP then break end
+                        local d = Queue_Database[entry.id]
+                        if d then
+                            table.insert(waitlist, {
+                                pos    = i,
+                                name   = d.discordName or d.name or "Unknown",
+                                tier   = ResolveTier(d.roles),
+                                points = d.priority,
+                                avatar = d.avatar,
+                                self   = entry.id == _src
+                            })
+                        end
+                    end
+
                     local ctx = {
                         title          = Config.Interface.Title,
                         subtitle       = Config.Interface.ServerShortName,
                         header         = Config.Interface.Header,
-                        disclaimer     = string.format(Config.Interface.Disclaimer, Config.Interface.ServerName),
-                        footer         = Config.Interface.Footer,
                         banner         = Config.Interface.BannerImage,
+                        brandIcon      = Config.Interface.ServerIcon,
                         avatar         = avatarUrl,
                         discordTag     = discordTag,
                         position       = pos,
@@ -299,7 +355,10 @@ AddEventHandler("playerConnecting", function(name, kick, defer)
                         elapsed        = FormatElapsed(elapsedSec),
                         statusMessage  = statusMessages[math.random(1, #statusMessages)],
                         loadingGif     = Config.Interface.LoadingGif,
+                        defaultAvatar  = Config.Interface.DefaultAvatar,
                         buttons        = Config.Interface.Buttons,
+                        waitlist       = waitlist,
+                        waitlistTotal  = #sorted,
                         labels = {
                             position       = Config.Interface.PosLabel,
                             priority       = Config.Interface.PrioLabel,
@@ -311,15 +370,46 @@ AddEventHandler("playerConnecting", function(name, kick, defer)
                         roleText = roleText
                     }
 
-                    local card = BuildNexCard(Config.Interface.Theme or "classic", ctx)
-                    defer.presentCard(json.encode(card))
-
+                    -- Gate check runs every iteration regardless of view.
                     local currentPlayers = GetNumPlayerIndices()
                     local effectiveMaxSlots = GetConvarInt("sv_maxclients", 32) - (Config.Server.ReservedSlots or 0)
-                    if (os.time() - startTime >= waitDuration) and pos == 1 and currentPlayers < effectiveMaxSlots then
+                    local serverHasRoom = currentPlayers < effectiveMaxSlots
+                    local elapsedSinceJoin = os.time() - startTime
+                    local fastTrackWait = Config.Server.EmptyQueueWait or 2
+                    local aloneInQueue = (#sorted <= 1)
+
+                    if pos == 1 and serverHasRoom and (
+                        elapsedSinceJoin >= waitDuration or
+                        (aloneInQueue and elapsedSinceJoin >= fastTrackWait)
+                    ) then
                         break
                     end
-                    Wait(Config.Server.RefreshRate or 1000)
+
+                    if viewMode == "waitlist" then
+                        -- Static waitlist page. No clock tick, doesn't auto-refresh.
+                        local card = BuildWaitlistPage(ctx)
+                        defer.presentCard(json.encode(card), function(submit)
+                            if submit and submit.nex_action == "show_main" then
+                                viewMode = "main"
+                            end
+                        end)
+                        -- Park up to 30s waiting for ← Back. After that, the outer
+                        -- loop re-runs the gate check and re-renders this page
+                        -- (which pulls fresh positions).
+                        for _ = 1, 60 do
+                            if viewMode ~= "waitlist" or not Queue_Database[_src] then break end
+                            Wait(500)
+                        end
+                    else
+                        -- Main themed card. Refreshes every RefreshRate ms.
+                        local card = BuildNexCard(Config.Interface.Theme or "classic", ctx)
+                        defer.presentCard(json.encode(card), function(submit)
+                            if submit and submit.nex_action == "show_waitlist" then
+                                viewMode = "waitlist"
+                            end
+                        end)
+                        Wait(Config.Server.RefreshRate or 1000)
+                    end
                 end
 
                 if Queue_Database[_src] then
@@ -337,10 +427,6 @@ AddEventHandler("playerConnecting", function(name, kick, defer)
                     end)
                 end
             end)
-        end,
-        "GET", nil,
-        { Authorization = "Bot " .. Config.Server.DiscordBotToken }
-    )
 end)
 
 AddEventHandler("playerDropped", function()
