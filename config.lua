@@ -2,14 +2,17 @@
 --   NEX Queue — Configuration
 -- ════════════════════════════════════════════════════════════════════════════
 --   Quick start
---     1.  Set your Discord bot token via server convar:
---             set discord_bot_token "YOUR_BOT_TOKEN_HERE"
---         (do NOT paste the token into this file)
+--     1.  Paste your Discord bot token into Config.Server.DiscordBotToken
+--         below. The bot must already be a member of your guild.
 --     2.  Replace every "REPLACE_ME_*" placeholder below with the matching
 --         Discord ID from your guild (enable Discord Developer Mode → right
 --         click → Copy ID).
 --     3.  Pick a Theme from the list under Interface.Theme.
 --     4.  Restart the resource.
+--
+--   Security note: this file runs server-side only and is never sent to
+--   clients, so the token is safe at runtime. Keep this file out of any
+--   public git repo or shared zip — that's the only realistic leak path.
 -- ════════════════════════════════════════════════════════════════════════════
 
 Config = {}
@@ -19,10 +22,10 @@ Config = {}
 -- ────────────────────────────────────────────────────────────────────────────
 Config.Server = {
     -- REQUIRED. Your Discord guild (server) ID.
-    DiscordServerID  = "REPLACE_ME_GUILD_ID",
+    DiscordServerID  = "",
 
-    -- REQUIRED. Read from the `discord_bot_token` convar; never hardcode.
-    DiscordBotToken  = GetConvar("discord_bot_token", "INVALID"),
+    -- REQUIRED. Paste your Discord bot token here.
+    DiscordBotToken  = "",
 
     -- Slots reserved off the top of `sv_maxclients` (e.g. set this to 2 to
     -- keep 2 slots free for staff bypass). Leave at 0 to use every slot.
@@ -33,6 +36,12 @@ Config.Server = {
     -- After a player joins, how long (in seconds) the slot stays "reserved"
     -- so the next queued player has time to load in.
     HaltDuration     = 30,
+
+    -- Fast-track: when a player is the ONLY one in the queue (no other
+    -- waiters) and the server has room, let them in after this many
+    -- seconds instead of the full 30–60s queue wait. Set to 0 for
+    -- effectively instant passthrough on an empty queue.
+    EmptyQueueWait   = 2,
 
     -- How often (ms) the queue card refreshes for a waiting player.
     RefreshRate      = 1000,
@@ -58,28 +67,32 @@ Config.Server = {
 -- ────────────────────────────────────────────────────────────────────────────
 Config.Interface = {
     -- ── Branding ────────────────────────────────────────────────────────
-    ServerName      = "Your Server Name",       -- full name (used in disclaimer)
-    ServerShortName = "YOUR RP",                -- short name (boarding-pass / factset themes)
-    Title           = "NEX Queue",              -- card title bar
-    Header          = "Priority Queue",         -- header text on classic theme
-    Footer          = "Disclaimer: UI above has been provided by the server and is not part of the FiveM UI",
-    Disclaimer      = "You are waiting in line to join %s. Tired of waiting? Visit our website by clicking the button below to boost your position in the queue.",
+    ServerName      = "Divine LA",                  -- full server name
+    ServerShortName = "Divine LA",                  -- short name (boarding-pass / factset themes)
+    Title           = "Queue System",               -- card title bar
+    Header          = "Priority Queue",             -- header text on classic theme
 
     -- ── Visuals ─────────────────────────────────────────────────────────
     -- Wide banner shown at the top of most themes. Leave "" to hide.
-    BannerImage     = "",
+    BannerImage     = "https://r2.fivemanage.com/R7IAid9kRm2Lfcw4iVs2o/fivembanner.png",
+
+    -- Square server icon/logo shown in the top-left of every card and on
+    -- the Wait List subhead. Use a square image (PNG with transparency
+    -- works best, ~128x128).
+    ServerIcon      = "https://r2.fivemanage.com/R7IAid9kRm2Lfcw4iVs2o/fivemiconwatermark.png",
 
     -- Loading spinner used by the classic theme.
     LoadingGif      = "https://i.imgur.com/llF5iyg.gif",
 
-    -- Avatar shown when a player has no Discord avatar set.
+    -- Fallback avatar for queued players who have no Discord avatar set.
+    -- (Real player avatars come straight from Discord.)
     DefaultAvatar   = "https://i.imgur.com/T7eE2sB.png",
 
     AvatarSize      = "Small",   -- Small | Medium | Large
 
     -- ── Theme ───────────────────────────────────────────────────────────
-    -- One of: classic | banner | factset | boardingpass | compactbar | minimal | neon | stealth
-    Theme           = "classic",
+    -- One of: classic | banner | factset | boardingpass | compactbar | minimal | centered | cards
+    Theme           = "compactbar",
 
     -- ── Labels (shown on cards, translate freely) ───────────────────────
     PosLabel        = "Position",
@@ -90,11 +103,15 @@ Config.Interface = {
     StatusBoarding  = "Now Boarding",
 
     -- ── Action buttons rendered at the bottom of every theme ────────────
-    -- Set url to "" to hide an individual button. Set Buttons = {} to hide all.
+    -- Two button kinds:
+    --   { title = "...", url = "https://..."  } → opens an external URL
+    --   { title = "...", action = "waitlist" } → opens an in-card panel listing
+    --                                            the other players in queue
+    -- Set Buttons = {} to hide them all.
     Buttons = {
-        { title = "Shop",      url = "https://your-shop.tebex.io/"   },
-        { title = "Discord",   url = "https://discord.gg/your-invite" },
-        { title = "Wait List", url = "https://your-website.com/queue" }
+        { title = "Shop",      url    = "https://nexdevelopment.xyz/" },
+        { title = "Discord",   url    = "https://discord.gg/nexdev"   },
+        { title = "Wait List", action = "waitlist"                    }
     }
 }
 
