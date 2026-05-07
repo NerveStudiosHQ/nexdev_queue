@@ -7,12 +7,9 @@ Advanced Discord priority queue for FiveM with 8+ customizable card themes.
 ## Install
 
 1. Drop the `nex_queue` folder into your `resources` directory.
-2. Add to `server.cfg`:
-   ```
-   set discord_bot_token "YOUR_BOT_TOKEN_HERE"
-   ensure nex_queue
-   ```
+2. Add `ensure nex_queue` to your `server.cfg`.
 3. Invite your Discord bot to your guild with the **View Channels**, **Send Messages**, **Manage Messages**, and **Read Member List** permissions.
+4. Paste the bot token into `Config.Server.DiscordBotToken` in `config.lua`.
 
 ## Configure
 
@@ -37,14 +34,14 @@ Pick one with `Config.Interface.Theme = "..."`:
 
 | Theme | Look |
 |---|---|
-| `classic` | Centered card, 3-column metrics row |
-| `banner` | Wide banner + emoji status list |
-| `factset` | "Connecting to" header + fact table |
-| `boardingpass` | Boarding-pass aesthetic with origin → destination |
-| `compactbar` | Avatar+name left, action buttons right |
-| `minimal` | Plain "You are in the queue" rows |
-| `neon` | Accent-colored stats with role breakdown |
-| `stealth` | Text-only, no banner |
+| `classic` | Centered server hero icon + 3-column metrics row |
+| `banner` | Wide banner inside card + centered emoji bullet status |
+| `factset` | "Connecting to" subhead + tabular FactSet |
+| `boardingpass` | Airline ticket — Origin ✈ Destination + flight stat grid |
+| `compactbar` | Avatar+name+inline buttons row, bullet list with right-aligned values |
+| `minimal` | Plain "You are in the queue!" + 3 short text rows |
+| `centered` | Hero identity card — name dominant, bold position |
+| `cards` | Three separated stat tiles (emphasis containers) |
 
 Restart the resource after changing the theme.
 
