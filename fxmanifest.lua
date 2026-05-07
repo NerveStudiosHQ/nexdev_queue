@@ -1,19 +1,17 @@
 fx_version 'cerulean'
 game 'gta5'
-
-name 'Illusion Queue'
-author 'TG10x from Illusion Services'
-version '1.0.0'
-description 'Advanced Discord Queue for your FiveM Server'
-
+name 'nex_queue'
+author 'NEX Development | Donk'
+version '1.1.0'
+description 'NEX Queue - Advanced Discord Priority Queue with 8+ customizable themes'
 server_only 'yes'
 lua54 'yes'
 
 server_scripts {
-    'shared/*.lua',
+    'config.lua',
     'server/*.lua',
 }
 
 escrow_ignore {
-    'shared/config.lua'
+    'config.lua',
 }
