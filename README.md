@@ -58,4 +58,4 @@ exports.nex_queue:SetNexActiveTheme("neon") -- swap themes without restart
 
 ## Support
 
-For issues or customization help, contact **NEX Development | Donk** via your purchase channel.
+For issues or customization help, contact us in a ticket at https://discord.gg/nexdev !
