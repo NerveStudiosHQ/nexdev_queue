@@ -5,6 +5,14 @@ local System_Gate_Owner    = nil
 local System_Boot_Complete = false
 local Live_Message_ID      = nil
 local Guild_Cache          = {}
+local System_Base_Hostname = nil
+
+local function UpdateHostnameTag()
+    if not System_Base_Hostname then return end
+    local count = 0
+    for _ in pairs(Queue_Database) do count = count + 1 end
+    SetConvar("sv_hostname", ("[%d] %s"):format(count, System_Base_Hostname))
+end
 
 -- ──────────────────────────────────────────────────────────────────────────────
 -- Helpers
@@ -91,6 +99,7 @@ function UpdateGuildCache()
 end
 
 function DispatchLiveFeed()
+    UpdateHostnameTag()
     if not Config.Server.EnableLiveFeed or not Config.Server.LiveFeedChannelID then return end
 
     local sorted, queueListText, count = {}, "", 0
@@ -252,18 +261,19 @@ AddEventHandler("playerConnecting", function(name, kick, defer)
         and ("https://cdn.discordapp.com/avatars/" .. discordId .. "/" .. data.user.avatar .. ".png")
         or Config.Interface.DefaultAvatar
 
-    -- Empty RequiredRoles means "open server" (no whitelist).
-    local requiredRoles = Config.Permissions.RequiredRoles or {}
+    local whitelist     = Config.Whitelist or {}
+    local whitelistOn   = whitelist.Enabled == true
+    local whitelistRoles = whitelist.Roles or {}
     local bypassRoles   = Config.Permissions.BypassRoles   or {}
     local priorityMap   = Config.Permissions.PriorityLevels or {}
 
     local totalPoints = 0
-    local canJoin     = (#requiredRoles == 0)
+    local canJoin     = (not whitelistOn) or (#whitelistRoles == 0)
     local canBypass   = false
 
     for _, rid in pairs(data.roles or {}) do
         if not canJoin then
-            for _, req in ipairs(requiredRoles) do if rid == req then canJoin = true break end end
+            for _, req in ipairs(whitelistRoles) do if rid == req then canJoin = true break end end
         end
         if not canBypass then
             for _, byp in ipairs(bypassRoles) do if rid == byp then canBypass = true break end end
@@ -271,7 +281,11 @@ AddEventHandler("playerConnecting", function(name, kick, defer)
         local p = priorityMap[rid]
         if p then totalPoints = totalPoints + p end
     end
-    if not canJoin then defer.done("You are not whitelisted.") return end
+    -- Bypass roles override the whitelist (staff can always join).
+    if not canJoin and not canBypass then
+        defer.done(whitelist.KickMessage or "This server is whitelist only.")
+        return
+    end
 
     local effectivePriority = canBypass and 999999 or totalPoints
 
@@ -504,6 +518,12 @@ Citizen.CreateThread(function()
         SystemLog("ERROR", System_Boot_Error)
         return
     end
+
+    -- Capture the original sv_hostname once so we can prefix it with the
+    -- live queue count. Strip any pre-existing "[N] " tag in case the
+    -- resource was restarted mid-session.
+    System_Base_Hostname = (GetConvar("sv_hostname", "FXServer")):gsub("^%[%d+%]%s*", "")
+    UpdateHostnameTag()
 
     UpdateGuildCache()
     CleanLiveFeedChannel()

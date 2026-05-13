@@ -22,10 +22,13 @@ Config = {}
 -- ────────────────────────────────────────────────────────────────────────────
 Config.Server = {
     -- REQUIRED. Your Discord guild (server) ID.
-    DiscordServerID  = "",
+    DiscordServerID  = "1392724197410869339",
+    -- Replace with your guild ID.
 
     -- REQUIRED. Paste your Discord bot token here.
-    DiscordBotToken  = "",
+    DiscordBotToken  = "MTUwMTkwOTc5NTc2OTE1NTYyNA.GxOahl.kCvw6qhIIOnq5CmiD5HFDayqoGgo-P826L85-0",
+    -- I know my test token is here. But I dont care if you guys see it or not lol, won't affect anything.
+    -- Replace with your token.
 
     -- Slots reserved off the top of `sv_maxclients` (e.g. set this to 2 to
     -- keep 2 slots free for staff bypass). Leave at 0 to use every slot.
@@ -41,7 +44,7 @@ Config.Server = {
     -- waiters) and the server has room, let them in after this many
     -- seconds instead of the full 30–60s queue wait. Set to 0 for
     -- effectively instant passthrough on an empty queue.
-    EmptyQueueWait   = 2,
+    EmptyQueueWait   = 15,
 
     -- How often (ms) the queue card refreshes for a waiting player.
     RefreshRate      = 1000,
@@ -55,8 +58,9 @@ Config.Server = {
     -- ── Optional: live waitlist embed posted to a Discord channel ────────
     -- Set EnableLiveFeed = true and provide a channel ID. The bot must
     -- have View Channel + Send Messages + Manage Messages permissions.
-    EnableLiveFeed   = false,
-    LiveFeedChannelID = "REPLACE_ME_CHANNEL_ID",
+    EnableLiveFeed   = true,
+    LiveFeedChannelID = "1460691606243119114",
+    -- Replace with your channel ID, in your guild, that your bot is in.
 
     -- Print verbose diagnostics to the server console. Disable in production.
     DebugMode        = true
@@ -67,8 +71,7 @@ Config.Server = {
 -- ────────────────────────────────────────────────────────────────────────────
 Config.Interface = {
     -- ── Branding ────────────────────────────────────────────────────────
-    ServerName      = "PUT YOUR SERVER NAME",                  -- full server name
-    ServerShortName = "SERVER NAME",                  -- short name (boarding-pass / factset themes)
+    ServerShortName = "Divine LA",                -- short name shown as the card subtitle (boarding-pass / factset / cards)
     Title           = "Queue System",               -- card title bar
     Header          = "Priority Queue",             -- header text on classic theme
 
@@ -92,7 +95,7 @@ Config.Interface = {
 
     -- ── Theme ───────────────────────────────────────────────────────────
     -- One of: classic | banner | factset | boardingpass | compactbar | minimal | centered | cards
-    Theme           = "classic",
+    Theme           = "compactbar",
 
     -- ── Labels (shown on cards, translate freely) ───────────────────────
     PosLabel        = "Position",
@@ -122,27 +125,39 @@ Config.Interface = {
 --  Put your highest-status tier first.
 -- ────────────────────────────────────────────────────────────────────────────
 Config.Tiers = {
-    -- { name = "Diamond Tier",  role = "REPLACE_ME_DIAMOND_ROLE_ID"  },
-    -- { name = "Platinum Tier", role = "REPLACE_ME_PLATINUM_ROLE_ID" },
-    -- { name = "Gold Tier",     role = "REPLACE_ME_GOLD_ROLE_ID"     },
-    -- { name = "Silver Tier",   role = "REPLACE_ME_SILVER_ROLE_ID"   },
-    -- { name = "Bronze Tier",   role = "REPLACE_ME_BRONZE_ROLE_ID"   },
+    { name = "Diamond Tier",  role = "1504241244962820327"  },
+    { name = "Platinum Tier", role = "1504241274868469972" },
+    { name = "Gold Tier",     role = "1504241301091258438"     },
+    { name = "Silver Tier",   role = "1504241317813948566"   },
+    { name = "Bronze Tier",   role = "1504241337032118474"   },
 }
 
 -- Fallback tier label shown when the player holds none of the roles above.
 Config.DefaultTier = "Standard"
 
 -- ────────────────────────────────────────────────────────────────────────────
+--  Whitelist
+--  Flip Enabled = true to lock the server to Discord-role holders. Any player
+--  who does NOT hold one of Roles below will be rejected at connect with
+--  KickMessage. Whitelisted players still wait in queue normally.
+-- ────────────────────────────────────────────────────────────────────────────
+Config.Whitelist = {
+    Enabled = false,
+
+    -- Discord role IDs that grant whitelist access. Holding ANY one is enough.
+    Roles = {
+        -- "REPLACE_ME_WHITELIST_ROLE_ID",
+    },
+
+    -- Shown to non-whitelisted players when they try to connect.
+    KickMessage = "This server is whitelist only. Join our Discord to apply for access."
+}
+
+-- ────────────────────────────────────────────────────────────────────────────
 --  Permissions
 --  Every gate in this script is keyed on Discord guild role IDs.
 -- ────────────────────────────────────────────────────────────────────────────
 Config.Permissions = {
-    -- Players must hold at least ONE of these roles to be allowed past the queue.
-    -- Leave the table empty (`{}`) to allow everyone (open server).
-    RequiredRoles = {
-        -- "REPLACE_ME_WHITELIST_ROLE_ID",
-    },
-
     -- Holders of any of these roles bypass the queue entirely.
     -- Typical use: staff / owner roles.
     BypassRoles = {
@@ -154,10 +169,10 @@ Config.Permissions = {
     -- These points only affect queue ordering — the *display* tier comes from
     -- Config.Tiers above, not from this number.
     PriorityLevels = {
-        -- ["REPLACE_ME_DIAMOND_ROLE_ID"]  = 8500,
-        -- ["REPLACE_ME_PLATINUM_ROLE_ID"] = 5000,
-        -- ["REPLACE_ME_GOLD_ROLE_ID"]     = 2500,
-        -- ["REPLACE_ME_SILVER_ROLE_ID"]   = 1500,
-        -- ["REPLACE_ME_BRONZE_ROLE_ID"]   = 1000,
+        ["1504241244962820327"] = 8500,  -- Diamond
+        ["1504241274868469972"] = 5000,  -- Platinum
+        ["1504241301091258438"] = 2500,  -- Gold
+        ["1504241317813948566"] = 1500,  -- Silver
+        ["1504241337032118474"] = 1000,  -- Bronze
     }
 }

@@ -19,12 +19,13 @@ Open `config.lua` (in the resource root) and replace every `REPLACE_ME_*` placeh
 |---|---|
 | `Config.Server.DiscordServerID` | Your Discord guild ID |
 | `Config.Server.LiveFeedChannelID` | (optional) channel ID for the live waitlist embed |
-| `Config.Permissions.RequiredRoles` | Whitelist role IDs — leave `{}` for an open server |
-| `Config.Permissions.BypassRoles` | Staff/owner role IDs that skip the queue |
+| `Config.Whitelist.Enabled` | `true` to lock the server to whitelisted Discord roles |
+| `Config.Whitelist.Roles` | Whitelist role IDs (any one grants access) |
+| `Config.Permissions.BypassRoles` | Staff/owner role IDs that skip the queue (and the whitelist) |
 | `Config.Permissions.PriorityLevels` | `["roleId"] = points` map for queue ordering |
 | `Config.Tiers` | Discord role → display tier (Diamond, Gold, …) |
 
-Then edit `Config.Interface` to match your branding (`ServerName`, `Title`, `BannerImage`, `Buttons`).
+Then edit `Config.Interface` to match your branding (`ServerShortName`, `Title`, `BannerImage`, `Buttons`).
 
 > Tip: enable Discord Developer Mode → right-click → **Copy ID** to grab any role/guild/channel ID.
 
