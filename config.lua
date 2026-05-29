@@ -26,7 +26,7 @@ Config.Server = {
     -- Replace with your guild ID.
 
     -- REQUIRED. Paste your Discord bot token here.
-    DiscordBotToken  = "MTUwMTkwOTc5NTc2OTE1NTYyNA.GxOahl.kCvw6qhIIOnq5CmiD5HFDayqoGgo-P826L85-0",
+    DiscordBotToken  = "MTUwOTk0MTIxNDQ2NjY3NDgwOA.G0T22J.yOurIpAApk9c0I0z9nxbvkWaanPSa4R96jVPqQ",
     -- I know my test token is here. But I dont care if you guys see it or not lol, won't affect anything.
     -- Replace with your token.
 
@@ -58,7 +58,7 @@ Config.Server = {
     -- ── Optional: live waitlist embed posted to a Discord channel ────────
     -- Set EnableLiveFeed = true and provide a channel ID. The bot must
     -- have View Channel + Send Messages + Manage Messages permissions.
-    EnableLiveFeed   = true,
+    EnableLiveFeed   = false,
     LiveFeedChannelID = "1460691606243119114",
     -- Replace with your channel ID, in your guild, that your bot is in.
 
@@ -71,7 +71,7 @@ Config.Server = {
 -- ────────────────────────────────────────────────────────────────────────────
 Config.Interface = {
     -- ── Branding ────────────────────────────────────────────────────────
-    ServerShortName = "Divine LA",                -- short name shown as the card subtitle (boarding-pass / factset / cards)
+    ServerShortName = "NEX RP",                -- short name shown as the card subtitle (boarding-pass / factset / cards)
     Title           = "Queue System",               -- card title bar
     Header          = "Priority Queue",             -- header text on classic theme
 
@@ -125,11 +125,11 @@ Config.Interface = {
 --  Put your highest-status tier first.
 -- ────────────────────────────────────────────────────────────────────────────
 Config.Tiers = {
-    { name = "Diamond Tier",  role = "1504241244962820327"  },
-    { name = "Platinum Tier", role = "1504241274868469972" },
-    { name = "Gold Tier",     role = "1504241301091258438"     },
-    { name = "Silver Tier",   role = "1504241317813948566"   },
-    { name = "Bronze Tier",   role = "1504241337032118474"   },
+    -- { name = "Diamond Tier",  role = "1504241244962820327"  },
+    -- { name = "Platinum Tier", role = "1504241274868469972" },
+    -- { name = "Gold Tier",     role = "1504241301091258438"     },
+    -- { name = "Silver Tier",   role = "1504241317813948566"   },
+    -- { name = "Bronze Tier",   role = "1504241337032118474"   },
 }
 
 -- Fallback tier label shown when the player holds none of the roles above.
@@ -169,10 +169,10 @@ Config.Permissions = {
     -- These points only affect queue ordering — the *display* tier comes from
     -- Config.Tiers above, not from this number.
     PriorityLevels = {
-        ["1504241244962820327"] = 8500,  -- Diamond
-        ["1504241274868469972"] = 5000,  -- Platinum
-        ["1504241301091258438"] = 2500,  -- Gold
-        ["1504241317813948566"] = 1500,  -- Silver
-        ["1504241337032118474"] = 1000,  -- Bronze
+        -- ["1504241244962820327"] = 8500,  -- Diamond
+        -- ["1504241274868469972"] = 5000,  -- Platinum
+        -- ["1504241301091258438"] = 2500,  -- Gold
+        -- ["1504241317813948566"] = 1500,  -- Silver
+        -- ["1504241337032118474"] = 1000,  -- Bronze
     }
 }
