@@ -9,9 +9,25 @@ local System_Base_Hostname = nil
 
 local function UpdateHostnameTag()
     if not System_Base_Hostname then return end
-    local count = 0
-    for _ in pairs(Queue_Database) do count = count + 1 end
-    SetConvar("sv_hostname", ("[%d] %s"):format(count, System_Base_Hostname))
+
+    -- Queue_Database holds everyone mid-connection, but they aren't all
+    -- "queued": while the server has open slots, connecting players get
+    -- fast-tracked straight in. Only the overflow that exceeds the free
+    -- slots is a genuine queue, so count that and nothing else.
+    local inFlight = 0
+    for _ in pairs(Queue_Database) do inFlight = inFlight + 1 end
+
+    local currentPlayers    = GetNumPlayerIndices()
+    local effectiveMaxSlots = GetConvarInt("sv_maxclients", 32) - (Config.Server.ReservedSlots or 0)
+    local freeSlots         = math.max(0, effectiveMaxSlots - currentPlayers)
+    local queued            = math.max(0, inFlight - freeSlots)
+
+    -- Don't clutter the name with "[0] " when nobody is actually waiting.
+    if queued > 0 then
+        SetConvar("sv_hostname", ("[%d] %s"):format(queued, System_Base_Hostname))
+    else
+        SetConvar("sv_hostname", System_Base_Hostname)
+    end
 end
 
 -- ──────────────────────────────────────────────────────────────────────────────
