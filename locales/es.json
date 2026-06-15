@@ -1,0 +1,83 @@
+{
+    "boot": {
+        "token_missing": "Servidor mal configurado: Config.Server.DiscordBotToken no está definido.",
+        "guild_missing": "Servidor mal configurado: Config.Server.DiscordServerID no está definido.",
+        "token_rejected": "Servidor mal configurado: el token del bot de Discord fue rechazado (401). Revisa tu convar discord_bot_token.",
+        "guild_not_found": "Servidor mal configurado: no se encontró el servidor de Discord (404). Revisa Config.Server.DiscordServerID.",
+        "bot_forbidden": "Servidor mal configurado: el bot de Discord no tiene permisos (403). Vuelve a invitar al bot a tu servidor.",
+        "discord_unreachable": "Servidor mal configurado: no se pudo conectar con Discord (HTTP %s).",
+        "still_booting": "NEX Queue todavía se está iniciando. Inténtalo de nuevo en un momento."
+    },
+    "connect": {
+        "phase_connecting_title": "Estableciendo conexión",
+        "phase_connecting_sub": "Verificando tu identidad con Discord...",
+        "phase_roles_title": "Comprobando roles y prioridad",
+        "phase_roles_sub": "Confirmando tu nivel de acceso y posición en la cola...",
+        "phase_passed_title": "Todas las comprobaciones superadas",
+        "phase_passed_sub": "Bienvenido — colocándote en la cola...",
+        "discord_required": "Discord debe estar abierto para unirte a la NEX Queue.",
+        "verification_failed": "La verificación falló. Únete a nuestro Discord.",
+        "whitelist_only": "Este servidor es solo para la lista blanca."
+    },
+    "status_messages": [
+        "Sincronizando datos...",
+        "Verificando roles de Discord...",
+        "Comprobando espacios del servidor...",
+        "Optimizando tu posición en la cola...",
+        "Preparando tu entrada..."
+    ],
+    "roles": {
+        "none": "• Sin roles de prioridad"
+    },
+    "card": {
+        "queue_status": "Estado de tu cola",
+        "position_in_queue": "Posición en la cola",
+        "priority_tier": "Nivel de prioridad",
+        "priority_points": "Puntos de prioridad",
+        "time_in_queue": "Tiempo en la cola",
+        "connecting_to": "Conectando a",
+        "connecting_player": "Jugador conectándose",
+        "time_elapsed": "Tiempo transcurrido",
+        "elapsed": "Transcurrido",
+        "queue_position": "Posición en la cola",
+        "you_are_in_queue": "¡Estás en la cola!",
+        "position_word": "Posición",
+        "priority_word": "Prioridad",
+        "points_suffix": "pts",
+        "of": "de",
+        "unknown": "Desconocido",
+        "boarding_pass": "TARJETA DE EMBARQUE",
+        "lobby": "LOBBY",
+        "origin": "Origen",
+        "destination": "Destino",
+        "flight_status": "Estado del vuelo",
+        "priority_pts": "Pts prioridad",
+        "passenger": "Pasajero",
+        "time_waited": "Tiempo esperado",
+        "boarding_class": "Clase de embarque"
+    },
+    "waitlist": {
+        "title": "Lista de espera",
+        "empty": "La cola está vacía",
+        "top_n": "Primeros %s jugadores en la cola",
+        "one": "1 jugador en la cola",
+        "many": "%s jugadores en la cola",
+        "back": "← Volver",
+        "unknown": "Desconocido",
+        "points_suffix": "pts"
+    },
+    "livefeed": {
+        "title": "📡 NEX Queue — Lista de espera en vivo",
+        "description": "Jugadores esperando actualmente un espacio.",
+        "waitlist_size": "Tamaño de la lista",
+        "players_suffix": "Jugadores",
+        "gate_status": "Estado de la puerta",
+        "busy": "🔴 OCUPADO",
+        "open": "🟢 ABIERTO",
+        "theme": "Tema",
+        "current_queue": "Cola actual",
+        "empty": "_La cola está vacía actualmente._",
+        "footer_updated": "NEX Queue | Actualizado: %s",
+        "row": "`#%s` **%s** (%s) - `Prio: %s`"
+    }
+}

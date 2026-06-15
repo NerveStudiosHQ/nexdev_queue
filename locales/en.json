@@ -1,0 +1,83 @@
+{
+    "boot": {
+        "token_missing": "Server misconfigured: Config.Server.DiscordBotToken is not set.",
+        "guild_missing": "Server misconfigured: Config.Server.DiscordServerID is not set.",
+        "token_rejected": "Server misconfigured: Discord bot token rejected (401). Check your discord_bot_token convar.",
+        "guild_not_found": "Server misconfigured: Discord guild not found (404). Check Config.Server.DiscordServerID.",
+        "bot_forbidden": "Server misconfigured: Discord bot lacks permissions (403). Re-invite the bot to your guild.",
+        "discord_unreachable": "Server misconfigured: Could not reach Discord (HTTP %s).",
+        "still_booting": "NEX Queue is still booting. Please try again in a moment."
+    },
+    "connect": {
+        "phase_connecting_title": "Establishing connection",
+        "phase_connecting_sub": "Verifying your identity with Discord...",
+        "phase_roles_title": "Checking roles and priority",
+        "phase_roles_sub": "Confirming your access tier and queue placement...",
+        "phase_passed_title": "All checks passed",
+        "phase_passed_sub": "Welcome — placing you in the queue...",
+        "discord_required": "Discord must be open to join the NEX Queue.",
+        "verification_failed": "Verification failed. Join our Discord.",
+        "whitelist_only": "This server is whitelist only."
+    },
+    "status_messages": [
+        "Synchronizing data...",
+        "Verifying Discord roles...",
+        "Checking server slots...",
+        "Optimizing your queue position...",
+        "Preparing your entry..."
+    ],
+    "roles": {
+        "none": "• No priority roles"
+    },
+    "card": {
+        "queue_status": "Your Queue Status",
+        "position_in_queue": "Position in queue",
+        "priority_tier": "Priority tier",
+        "priority_points": "Priority points",
+        "time_in_queue": "Time in queue",
+        "connecting_to": "Connecting to",
+        "connecting_player": "Connecting player",
+        "time_elapsed": "Time Elapsed",
+        "elapsed": "Elapsed",
+        "queue_position": "Queue Position",
+        "you_are_in_queue": "You are in the queue!",
+        "position_word": "Position",
+        "priority_word": "Priority",
+        "points_suffix": "pts",
+        "of": "of",
+        "unknown": "Unknown",
+        "boarding_pass": "BOARDING PASS",
+        "lobby": "LOBBY",
+        "origin": "Origin",
+        "destination": "Destination",
+        "flight_status": "Flight Status",
+        "priority_pts": "Priority Pts",
+        "passenger": "Passenger",
+        "time_waited": "Time Waited",
+        "boarding_class": "Boarding Class"
+    },
+    "waitlist": {
+        "title": "Wait List",
+        "empty": "Queue is empty",
+        "top_n": "Top %s players in queue",
+        "one": "1 player in queue",
+        "many": "%s players in queue",
+        "back": "← Back",
+        "unknown": "Unknown",
+        "points_suffix": "pts"
+    },
+    "livefeed": {
+        "title": "📡 NEX Queue — Live Waitlist",
+        "description": "Players currently waiting for a slot.",
+        "waitlist_size": "Waitlist Size",
+        "players_suffix": "Players",
+        "gate_status": "Gate Status",
+        "busy": "🔴 BUSY",
+        "open": "🟢 OPEN",
+        "theme": "Theme",
+        "current_queue": "Current Queue",
+        "empty": "_The queue is currently empty._",
+        "footer_updated": "NEX Queue | Updated: %s",
+        "row": "`#%s` **%s** (%s) - `Prio: %s`"
+    }
+}

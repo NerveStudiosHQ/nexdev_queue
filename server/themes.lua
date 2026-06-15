@@ -108,7 +108,7 @@ function NexThemes.classic(ctx)
     table.insert(body, {
         type = "ColumnSet", separator = true, spacing = "Medium",
         columns = {
-            metricColumn(ctx.position .. " of " .. ctx.queueSize, ctx.labels.position),
+            metricColumn(ctx.position .. " " .. L("card.of") .. " " .. ctx.queueSize, ctx.labels.position),
             metricColumn(ctx.tierName,                            ctx.labels.priority),
             metricColumn(ctx.elapsed,                             ctx.labels.time)
         }
@@ -128,20 +128,20 @@ function NexThemes.banner(ctx)
         type = "Container", spacing = "Medium",
         horizontalAlignment = "Center",
         items = {
-            { type = "TextBlock", text = "🔴  Your Queue Status",
+            { type = "TextBlock", text = "🔴  " .. L("card.queue_status"),
               weight = "Bolder", size = "Large",
               horizontalAlignment = "Center", wrap = true },
             { type = "TextBlock",
-              text = "📍  Position in queue: **" .. ctx.position .. " of " .. ctx.queueSize .. "**",
+              text = "📍  " .. L("card.position_in_queue") .. ": **" .. ctx.position .. " " .. L("card.of") .. " " .. ctx.queueSize .. "**",
               horizontalAlignment = "Center", wrap = true, spacing = "Small" },
             { type = "TextBlock",
-              text = "⭐  Priority tier: **" .. ctx.tierName .. "**",
+              text = "⭐  " .. L("card.priority_tier") .. ": **" .. ctx.tierName .. "**",
               horizontalAlignment = "Center", wrap = true, spacing = "Small" },
             { type = "TextBlock",
-              text = "🟡  Priority points: **" .. ctx.priorityPoints .. " pts**",
+              text = "🟡  " .. L("card.priority_points") .. ": **" .. ctx.priorityPoints .. " " .. L("card.points_suffix") .. "**",
               horizontalAlignment = "Center", wrap = true, spacing = "Small" },
             { type = "TextBlock",
-              text = "🕒  Time in queue: **" .. ctx.elapsed .. "**",
+              text = "🕒  " .. L("card.time_in_queue") .. ": **" .. ctx.elapsed .. "**",
               horizontalAlignment = "Center", wrap = true, spacing = "Small" }
         }
     })
@@ -164,7 +164,7 @@ function NexThemes.factset(ctx)
               } } },
             { type = "Column", width = "stretch", verticalContentAlignment = "Center",
               items = {
-                { type = "TextBlock", text = "Connecting to",
+                { type = "TextBlock", text = L("card.connecting_to"),
                   isSubtle = true, size = "Small", spacing = "None" },
                 { type = "TextBlock", text = ctx.subtitle or ctx.title,
                   weight = "Bolder", size = "Large", spacing = "None", wrap = true }
@@ -177,8 +177,8 @@ function NexThemes.factset(ctx)
             { title = "🔓 " .. ctx.labels.position,
               value = ctx.position .. "/" .. ctx.queueSize },
             { title = "🏆 " .. ctx.labels.tier,
-              value = ctx.tierName .. " (" .. ctx.priorityPoints .. " pts)" },
-            { title = "⏱ Time Elapsed",
+              value = ctx.tierName .. " (" .. ctx.priorityPoints .. " " .. L("card.points_suffix") .. ")" },
+            { title = "⏱ " .. L("card.time_elapsed"),
               value = ctx.elapsed }
         }
     })
@@ -194,7 +194,7 @@ function NexThemes.boardingpass(ctx)
     local body = {}
     table.insert(body, {
         type = "Container", separator = true, spacing = "Medium", items = {
-            { type = "TextBlock", text = "BOARDING PASS",
+            { type = "TextBlock", text = L("card.boarding_pass"),
               isSubtle = true, size = "Small",
               horizontalAlignment = "Center", spacing = "None" },
             { type = "TextBlock", text = ctx.subtitle,
@@ -206,9 +206,9 @@ function NexThemes.boardingpass(ctx)
         type = "ColumnSet", spacing = "Medium",
         columns = {
             { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = "LOBBY", weight = "Bolder", size = "Large",
+                { type = "TextBlock", text = L("card.lobby"), weight = "Bolder", size = "Large",
                   horizontalAlignment = "Center" },
-                { type = "TextBlock", text = "Origin", isSubtle = true, size = "Small",
+                { type = "TextBlock", text = L("card.origin"), isSubtle = true, size = "Small",
                   horizontalAlignment = "Center", spacing = "None" }
             } },
             { type = "Column", width = "auto", verticalContentAlignment = "Center", items = {
@@ -219,7 +219,7 @@ function NexThemes.boardingpass(ctx)
                 { type = "TextBlock", text = string.upper(ctx.subtitle),
                   weight = "Bolder", size = "Large",
                   horizontalAlignment = "Center", wrap = true },
-                { type = "TextBlock", text = "Destination", isSubtle = true, size = "Small",
+                { type = "TextBlock", text = L("card.destination"), isSubtle = true, size = "Small",
                   horizontalAlignment = "Center", spacing = "None" }
             } }
         }
@@ -228,21 +228,21 @@ function NexThemes.boardingpass(ctx)
         type = "ColumnSet", separator = true, spacing = "Medium",
         columns = {
             { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = "Flight Status",
+                { type = "TextBlock", text = L("card.flight_status"),
                   isSubtle = true, size = "Small" },
                 { type = "TextBlock",
                   text = string.upper(ctx.position == 1 and ctx.labels.statusBoarding or ctx.labels.statusQueue),
                   weight = "Bolder", spacing = "None" }
             } },
             { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = "Queue Position",
+                { type = "TextBlock", text = L("card.queue_position"),
                   isSubtle = true, size = "Small", horizontalAlignment = "Center" },
                 { type = "TextBlock",
-                  text = ctx.position .. " of " .. ctx.queueSize,
+                  text = ctx.position .. " " .. L("card.of") .. " " .. ctx.queueSize,
                   weight = "Bolder", horizontalAlignment = "Center", spacing = "None" }
             } },
             { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = "Priority Pts",
+                { type = "TextBlock", text = L("card.priority_pts"),
                   isSubtle = true, size = "Small", horizontalAlignment = "Right" },
                 { type = "TextBlock", text = tostring(ctx.priorityPoints),
                   weight = "Bolder", horizontalAlignment = "Right", spacing = "None" }
@@ -253,19 +253,19 @@ function NexThemes.boardingpass(ctx)
         type = "ColumnSet", spacing = "Medium",
         columns = {
             { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = "Passenger",
+                { type = "TextBlock", text = L("card.passenger"),
                   isSubtle = true, size = "Small" },
                 { type = "TextBlock", text = ctx.discordTag,
                   weight = "Bolder", spacing = "None", wrap = true }
             } },
             { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = "Time Waited",
+                { type = "TextBlock", text = L("card.time_waited"),
                   isSubtle = true, size = "Small", horizontalAlignment = "Center" },
                 { type = "TextBlock", text = ctx.elapsed,
                   weight = "Bolder", horizontalAlignment = "Center", spacing = "None" }
             } },
             { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = "Boarding Class",
+                { type = "TextBlock", text = L("card.boarding_class"),
                   isSubtle = true, size = "Small", horizontalAlignment = "Right" },
                 { type = "TextBlock", text = ctx.tierName,
                   weight = "Bolder", horizontalAlignment = "Right", spacing = "None" }
@@ -292,7 +292,7 @@ function NexThemes.compactbar(ctx)
         { type = "Column", width = "stretch", verticalContentAlignment = "Center", items = {
             { type = "TextBlock", text = ctx.discordTag,
               weight = "Bolder", size = "Large", wrap = true },
-            { type = "TextBlock", text = "Connecting player",
+            { type = "TextBlock", text = L("card.connecting_player"),
               isSubtle = true, size = "Small", spacing = "None", wrap = true }
         } }
     }
@@ -329,14 +329,14 @@ function NexThemes.compactbar(ctx)
     table.insert(body, {
         type = "Container", separator = true, spacing = "Medium",
         items = {
-            { type = "TextBlock", text = "🔴  Your Queue Status",
+            { type = "TextBlock", text = "🔴  " .. L("card.queue_status"),
               weight = "Bolder", size = "Large", wrap = true },
-            statusRow("📍  Position in queue",
-                      ctx.position .. " of " .. ctx.queueSize),
-            statusRow("⭐  Priority tier", ctx.tierName),
-            statusRow("🟡  Priority points",
-                      ctx.priorityPoints .. " pts"),
-            statusRow("🕒  Time in queue", ctx.elapsed)
+            statusRow("📍  " .. L("card.position_in_queue"),
+                      ctx.position .. " " .. L("card.of") .. " " .. ctx.queueSize),
+            statusRow("⭐  " .. L("card.priority_tier"), ctx.tierName),
+            statusRow("🟡  " .. L("card.priority_points"),
+                      ctx.priorityPoints .. " " .. L("card.points_suffix")),
+            statusRow("🕒  " .. L("card.time_in_queue"), ctx.elapsed)
         }
     })
     return body
@@ -350,21 +350,21 @@ end
 function NexThemes.minimal(ctx)
     local body = {}
     table.insert(body, {
-        type = "TextBlock", text = "You are in the queue!",
+        type = "TextBlock", text = L("card.you_are_in_queue"),
         weight = "Bolder", size = "Large", spacing = "Medium", wrap = true
     })
     table.insert(body, {
         type = "TextBlock",
-        text = "🔓 Position: " .. ctx.position .. " / " .. ctx.queueSize,
+        text = "🔓 " .. L("card.position_word") .. ": " .. ctx.position .. " / " .. ctx.queueSize,
         wrap = true, spacing = "Small"
     })
     table.insert(body, {
         type = "TextBlock",
-        text = "🏆 Priority: " .. ctx.tierName .. " (" .. ctx.priorityPoints .. " pts)",
+        text = "🏆 " .. L("card.priority_word") .. ": " .. ctx.tierName .. " (" .. ctx.priorityPoints .. " " .. L("card.points_suffix") .. ")",
         wrap = true, spacing = "Small"
     })
     table.insert(body, {
-        type = "TextBlock", text = "Time Elapsed: " .. ctx.elapsed,
+        type = "TextBlock", text = L("card.time_elapsed") .. ": " .. ctx.elapsed,
         isSubtle = true, wrap = true, spacing = "Small"
     })
     appendIf(body, actionSet(ctx, "Left"))
@@ -392,19 +392,19 @@ function NexThemes.centered(ctx)
     })
     table.insert(body, {
         type = "TextBlock",
-        text = ctx.tierName .. " · " .. ctx.priorityPoints .. " pts",
+        text = ctx.tierName .. " · " .. ctx.priorityPoints .. " " .. L("card.points_suffix"),
         isSubtle = true, size = "Small",
         horizontalAlignment = "Center", spacing = "None"
     })
     table.insert(body, {
         type = "TextBlock",
-        text = "#" .. ctx.position .. " of " .. ctx.queueSize,
+        text = "#" .. ctx.position .. " " .. L("card.of") .. " " .. ctx.queueSize,
         weight = "Bolder", size = "ExtraLarge",
         horizontalAlignment = "Center", spacing = "Medium",
         separator = true
     })
     table.insert(body, {
-        type = "TextBlock", text = "Queue Position",
+        type = "TextBlock", text = L("card.queue_position"),
         isSubtle = true, size = "Small",
         horizontalAlignment = "Center", spacing = "None"
     })
@@ -452,7 +452,7 @@ function NexThemes.cards(ctx)
               items = {
                 { type = "TextBlock", text = ctx.discordTag,
                   weight = "Bolder", size = "Large", color = "Accent", wrap = true },
-                { type = "TextBlock", text = "Connecting player",
+                { type = "TextBlock", text = L("card.connecting_player"),
                   isSubtle = true, size = "Small", spacing = "None" }
               } }
         }
@@ -464,7 +464,7 @@ function NexThemes.cards(ctx)
         columns = {
             statCard(ctx.position .. " / " .. ctx.queueSize, "📍", ctx.labels.position),
             statCard(ctx.tierName,                            "🏆", ctx.labels.tier),
-            statCard(ctx.elapsed,                             "🕒", "Elapsed")
+            statCard(ctx.elapsed,                             "🕒", L("card.elapsed"))
         }
     })
     appendIf(body, actionSet(ctx, "Left"))
@@ -542,7 +542,7 @@ function BuildWaitlistPage(ctx)
                 type = "Image", url = ctx.brandIcon, size = "Small", style = "Person"
             } } },
             { type = "Column", width = "stretch", verticalContentAlignment = "Center", items = {
-                { type = "TextBlock", text = "Wait List",
+                { type = "TextBlock", text = L("waitlist.title"),
                   isSubtle = true, size = "Small", spacing = "None" },
                 { type = "TextBlock", text = ctx.subtitle or ctx.title,
                   weight = "Bolder", size = "Medium", spacing = "None", wrap = true }
@@ -554,13 +554,13 @@ function BuildWaitlistPage(ctx)
     local shown = (ctx.waitlist and #ctx.waitlist) or 0
     local caption
     if total == 0 then
-        caption = "Queue is empty"
+        caption = L("waitlist.empty")
     elseif shown < total then
-        caption = "Top " .. shown .. " players in queue"
+        caption = L("waitlist.top_n", shown)
     elseif total == 1 then
-        caption = "1 player in queue"
+        caption = L("waitlist.one")
     else
-        caption = total .. " players in queue"
+        caption = L("waitlist.many", total)
     end
     table.insert(body, {
         type = "TextBlock", text = caption,
@@ -569,7 +569,7 @@ function BuildWaitlistPage(ctx)
 
     if ctx.waitlist then
         for _, entry in ipairs(ctx.waitlist) do
-            local nameText  = "#" .. entry.pos .. " | " .. (entry.name or "Unknown")
+            local nameText  = "#" .. entry.pos .. " | " .. (entry.name or L("waitlist.unknown"))
             local nameBlock = {
                 type = "TextBlock", text = nameText, wrap = true, weight = "Bolder"
             }
@@ -586,7 +586,7 @@ function BuildWaitlistPage(ctx)
                     { type = "Column", width = "stretch", verticalContentAlignment = "Center",
                       items = { nameBlock } },
                     { type = "Column", width = "auto", verticalContentAlignment = "Center", items = { {
-                        type = "TextBlock", text = (entry.points or 0) .. " pts",
+                        type = "TextBlock", text = (entry.points or 0) .. " " .. L("waitlist.points_suffix"),
                         isSubtle = true
                     } } }
                 }
@@ -599,7 +599,7 @@ function BuildWaitlistPage(ctx)
         horizontalAlignment = "Left",
         actions = { {
             type  = "Action.Submit",
-            title = "← Back",
+            title = L("waitlist.back"),
             data  = { nex_action = "show_main" }
         } }
     })

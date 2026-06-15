@@ -77,7 +77,7 @@ local function BuildRoleBreakdown(roleIds)
             end
         end
     end
-    if #lines == 0 then table.insert(lines, "• No priority roles") end
+    if #lines == 0 then table.insert(lines, L("roles.none")) end
     return table.concat(lines, "\n"), total
 end
 
@@ -86,13 +86,13 @@ local System_Boot_Error = nil
 local function ValidateConfig()
     local token = Config.Server.DiscordBotToken
     if not token or token == "" or token:find("REPLACE_ME") or token == "INVALID" or token == "YOUR_TOKEN" then
-        System_Boot_Error = "Server misconfigured: Config.Server.DiscordBotToken is not set."
+        System_Boot_Error = L("boot.token_missing")
         SystemLog("ERROR", "Discord bot token is not configured. Edit config.lua and paste your bot token.")
         return false
     end
     local guild = Config.Server.DiscordServerID
     if not guild or guild == "" or guild:find("REPLACE_ME") then
-        System_Boot_Error = "Server misconfigured: Config.Server.DiscordServerID is not set."
+        System_Boot_Error = L("boot.guild_missing")
         SystemLog("ERROR", "Config.Server.DiscordServerID is still a placeholder. Edit config.lua.")
         return false
     end
@@ -124,22 +124,21 @@ function DispatchLiveFeed()
 
     for _, data in ipairs(sorted) do
         count = count + 1
-        queueListText = queueListText .. string.format("`#%s` **%s** (%s) - `Prio: %s`\n",
-            count, data.name, data.discordName or "N/A", data.priority)
+        queueListText = queueListText .. L("livefeed.row", count, data.name, data.discordName or "N/A", data.priority) .. "\n"
     end
-    if queueListText == "" then queueListText = "_The queue is currently empty._" end
+    if queueListText == "" then queueListText = L("livefeed.empty") end
 
     local embed = { {
-        ["title"]       = "📡 NEX Queue — Live Waitlist",
-        ["description"] = "Players currently waiting for a slot.",
+        ["title"]       = L("livefeed.title"),
+        ["description"] = L("livefeed.description"),
         ["color"]       = 5763719,
         ["fields"] = {
-            { ["name"] = "Waitlist Size", ["value"] = tostring(count) .. " Players",                        ["inline"] = true },
-            { ["name"] = "Gate Status",   ["value"] = System_Gate_Locked and "🔴 BUSY" or "🟢 OPEN",         ["inline"] = true },
-            { ["name"] = "Theme",         ["value"] = "`" .. (Config.Interface.Theme or "classic") .. "`", ["inline"] = true },
-            { ["name"] = "Current Queue", ["value"] = queueListText,                                       ["inline"] = false }
+            { ["name"] = L("livefeed.waitlist_size"), ["value"] = tostring(count) .. " " .. L("livefeed.players_suffix"), ["inline"] = true },
+            { ["name"] = L("livefeed.gate_status"),   ["value"] = System_Gate_Locked and L("livefeed.busy") or L("livefeed.open"), ["inline"] = true },
+            { ["name"] = L("livefeed.theme"),         ["value"] = "`" .. (Config.Interface.Theme or "classic") .. "`", ["inline"] = true },
+            { ["name"] = L("livefeed.current_queue"), ["value"] = queueListText,                                       ["inline"] = false }
         },
-        ["footer"] = { ["text"] = "NEX Queue | Updated: " .. os.date("%H:%M:%S") }
+        ["footer"] = { ["text"] = L("livefeed.footer_updated", os.date("%H:%M:%S")) }
     } }
 
     local method = Live_Message_ID and "PATCH" or "POST"
@@ -221,15 +220,15 @@ AddEventHandler("playerConnecting", function(name, kick, defer)
         if System_Boot_Error then defer.done(System_Boot_Error) return end
         Wait(500); waited = waited + 500
         if waited >= 30000 then
-            defer.done("NEX Queue is still booting. Please try again in a moment.")
+            defer.done(L("boot.still_booting"))
             return
         end
     end
 
     -- ── Phase 1: Establishing connection ──────────────────────────────────
     ShowLoadingPhase(defer,
-        "Establishing connection",
-        "Verifying your identity with Discord...")
+        L("connect.phase_connecting_title"),
+        L("connect.phase_connecting_sub"))
     Wait(800)
 
     local discordId
@@ -238,7 +237,7 @@ AddEventHandler("playerConnecting", function(name, kick, defer)
         if id and id:find("discord:") then discordId = id:sub(9) break end
     end
     if not discordId then
-        defer.done("Discord must be open to join the NEX Queue.")
+        defer.done(L("connect.discord_required"))
         return
     end
 
@@ -261,18 +260,18 @@ AddEventHandler("playerConnecting", function(name, kick, defer)
     )
     local result = Citizen.Await(memberPromise)
     if result.code ~= 200 then
-        defer.done("Verification failed. Join our Discord.")
+        defer.done(L("connect.verification_failed"))
         return
     end
     local data = json.decode(result.res)
 
     -- ── Phase 2: Checking roles and priority ──────────────────────────────
     ShowLoadingPhase(defer,
-        "Checking roles and priority",
-        "Confirming your access tier and queue placement...")
+        L("connect.phase_roles_title"),
+        L("connect.phase_roles_sub"))
     Wait(800)
 
-    local discordTag = (data.user and (data.user.global_name or data.user.username)) or "Unknown"
+    local discordTag = (data.user and (data.user.global_name or data.user.username)) or L("card.unknown")
     local avatarUrl = (data.user and data.user.avatar)
         and ("https://cdn.discordapp.com/avatars/" .. discordId .. "/" .. data.user.avatar .. ".png")
         or Config.Interface.DefaultAvatar
@@ -299,7 +298,7 @@ AddEventHandler("playerConnecting", function(name, kick, defer)
     end
     -- Bypass roles override the whitelist (staff can always join).
     if not canJoin and not canBypass then
-        defer.done(whitelist.KickMessage or "This server is whitelist only.")
+        defer.done(whitelist.KickMessage or L("connect.whitelist_only"))
         return
     end
 
@@ -318,20 +317,14 @@ AddEventHandler("playerConnecting", function(name, kick, defer)
 
     -- ── Phase 3: All checks passed ────────────────────────────────────────
     ShowLoadingPhase(defer,
-        "All checks passed",
-        "Welcome — placing you in the queue...")
+        L("connect.phase_passed_title"),
+        L("connect.phase_passed_sub"))
     Wait(800)
 
     local roleText  = BuildRoleBreakdown(data.roles)
     local waitDuration = math.random(30, 60)
     local startTime = os.time()
-    local statusMessages = {
-                "Synchronizing data...",
-                "Verifying Discord roles...",
-                "Checking server slots...",
-                "Optimizing your queue position...",
-                "Preparing your entry..."
-            }
+    local statusMessages = L("status_messages")
 
             Citizen.CreateThread(function()
                 local viewMode = "main"
@@ -361,7 +354,7 @@ AddEventHandler("playerConnecting", function(name, kick, defer)
                         if d then
                             table.insert(waitlist, {
                                 pos    = i,
-                                name   = d.discordName or d.name or "Unknown",
+                                name   = d.discordName or d.name or L("card.unknown"),
                                 tier   = ResolveTier(d.roles),
                                 points = d.priority,
                                 avatar = d.avatar,
@@ -523,13 +516,13 @@ Citizen.CreateThread(function()
 
     if not success then
         if lastCode == 401 then
-            System_Boot_Error = "Server misconfigured: Discord bot token rejected (401). Check your discord_bot_token convar."
+            System_Boot_Error = L("boot.token_rejected")
         elseif lastCode == 404 then
-            System_Boot_Error = "Server misconfigured: Discord guild not found (404). Check Config.Server.DiscordServerID."
+            System_Boot_Error = L("boot.guild_not_found")
         elseif lastCode == 403 then
-            System_Boot_Error = "Server misconfigured: Discord bot lacks permissions (403). Re-invite the bot to your guild."
+            System_Boot_Error = L("boot.bot_forbidden")
         else
-            System_Boot_Error = "Server misconfigured: Could not reach Discord (HTTP " .. tostring(lastCode) .. ")."
+            System_Boot_Error = L("boot.discord_unreachable", tostring(lastCode))
         end
         SystemLog("ERROR", System_Boot_Error)
         return

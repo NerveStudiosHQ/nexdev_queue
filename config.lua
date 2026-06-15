@@ -18,6 +18,19 @@
 Config = {}
 
 -- ────────────────────────────────────────────────────────────────────────────
+--  Language
+--  Pick the language used for the queue cards, loading screens and connect
+--  messages. The code must match a file in locales/ (e.g. "en" → locales/en.json).
+--  Shipped: "en" (English), "es" (Spanish). Add your own by dropping a new
+--  locales/<code>.json next to them. Missing keys fall back to English.
+--
+--  Note: the per-label overrides under Config.Interface below (PosLabel, etc.)
+--  still win where set — they let you tweak individual words without editing
+--  the locale file.
+-- ────────────────────────────────────────────────────────────────────────────
+Config.Locale = "en"
+
+-- ────────────────────────────────────────────────────────────────────────────
 --  Server / runtime
 -- ────────────────────────────────────────────────────────────────────────────
 Config.Server = {
