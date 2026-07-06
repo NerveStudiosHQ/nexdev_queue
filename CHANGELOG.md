@@ -11,6 +11,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 > (`curatedNotes()`), and posts them to Discord. With no matching section it falls
 > back to auto-generated notes parsed from commit messages.
 
+## v1.0.4
+
+### Changed
+- Discord bot token loading now uses a queue-specific server convar: `setr nex_queue_bot_token "YOUR_BOT_TOKEN_HERE"`. The queue no longer expects a token hardcoded in `config.lua`.
+
 ## v1.0.3
 
 Baseline changelog entry for the current shipped release.

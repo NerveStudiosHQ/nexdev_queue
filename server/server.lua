@@ -6,6 +6,17 @@ local System_Boot_Complete = false
 local Live_Message_ID      = nil
 local Guild_Cache          = {}
 local System_Base_Hostname = nil
+local DiscordBotToken      = ''
+
+local function ResolveDiscordBotToken()
+    local token = GetConvar("nex_queue_bot_token", "")
+    if token and token ~= '' then
+        return token
+    end
+
+    -- Back-compat fallback (deprecated): older installs may still set it in config.lua.
+    return (Config.Server and Config.Server.DiscordBotToken) or ''
+end
 
 local function UpdateHostnameTag()
     if not System_Base_Hostname then return end
@@ -84,10 +95,10 @@ end
 local System_Boot_Error = nil
 
 local function ValidateConfig()
-    local token = Config.Server.DiscordBotToken
+    local token = DiscordBotToken
     if not token or token == "" or token:find("REPLACE_ME") or token == "INVALID" or token == "YOUR_TOKEN" then
         System_Boot_Error = L("boot.token_missing")
-        SystemLog("ERROR", "Discord bot token is not configured. Edit config.lua and paste your bot token.")
+        SystemLog("ERROR", "Discord bot token is not configured. Set convar: setr nex_queue_bot_token \"YOUR_BOT_TOKEN_HERE\".")
         return false
     end
     local guild = Config.Server.DiscordServerID
@@ -110,7 +121,7 @@ function UpdateGuildCache()
             if code == 200 then Guild_Cache = json.decode(res) end
         end,
         "GET", nil,
-        { Authorization = "Bot " .. Config.Server.DiscordBotToken }
+        { Authorization = "Bot " .. DiscordBotToken }
     )
 end
 
@@ -152,7 +163,7 @@ function DispatchLiveFeed()
         end
     end, method, json.encode({ embeds = embed }), {
         ['Content-Type']  = 'application/json',
-        ['Authorization'] = "Bot " .. Config.Server.DiscordBotToken
+        ['Authorization'] = "Bot " .. DiscordBotToken
     })
 end
 
@@ -163,12 +174,12 @@ local function CleanLiveFeedChannel()
             local messages = json.decode(res)
             for _, msg in ipairs(messages) do
                 PerformHttpRequest(url .. "/" .. msg.id, function() end, "DELETE", "", {
-                    ['Authorization'] = "Bot " .. Config.Server.DiscordBotToken
+                    ['Authorization'] = "Bot " .. DiscordBotToken
                 })
             end
             SetTimeout(2000, function() DispatchLiveFeed() end)
         end
-    end, "GET", "", { ['Authorization'] = "Bot " .. Config.Server.DiscordBotToken })
+    end, "GET", "", { ['Authorization'] = "Bot " .. DiscordBotToken })
 end
 
 -- ──────────────────────────────────────────────────────────────────────────────
@@ -256,7 +267,7 @@ AddEventHandler("playerConnecting", function(name, kick, defer)
             memberPromise:resolve({ code = code, res = res })
         end,
         "GET", nil,
-        { Authorization = "Bot " .. Config.Server.DiscordBotToken }
+        { Authorization = "Bot " .. DiscordBotToken }
     )
     local result = Citizen.Await(memberPromise)
     if result.code ~= 200 then
@@ -471,6 +482,7 @@ end)
 -- ──────────────────────────────────────────────────────────────────────────────
 
 Citizen.CreateThread(function()
+    DiscordBotToken = ResolveDiscordBotToken()
     LoadQueueFromDatabase()
 
     -- Validate the configured theme; fall back to classic if unknown.
@@ -504,7 +516,7 @@ Citizen.CreateThread(function()
                 end
             end,
             "GET", nil,
-            { Authorization = "Bot " .. Config.Server.DiscordBotToken }
+            { Authorization = "Bot " .. DiscordBotToken }
         )
         Citizen.Await(p)
         if not success then

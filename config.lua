@@ -2,17 +2,17 @@
 --   NEX Queue — Configuration
 -- ════════════════════════════════════════════════════════════════════════════
 --   Quick start
---     1.  Paste your Discord bot token into Config.Server.DiscordBotToken
---         below. The bot must already be a member of your guild.
+--     1.  Set your Discord bot token in server.cfg:
+--         setr nex_queue_bot_token "YOUR_BOT_TOKEN_HERE"
+--         The bot must already be a member of your guild.
 --     2.  Replace every "REPLACE_ME_*" placeholder below with the matching
 --         Discord ID from your guild (enable Discord Developer Mode → right
 --         click → Copy ID).
 --     3.  Pick a Theme from the list under Interface.Theme.
 --     4.  Restart the resource.
 --
---   Security note: this file runs server-side only and is never sent to
---   clients, so the token is safe at runtime. Keep this file out of any
---   public git repo or shared zip — that's the only realistic leak path.
+--   Security note: never store your Discord bot token in resource configs.
+--   Keep it in server.cfg as a convar instead.
 -- ════════════════════════════════════════════════════════════════════════════
 
 Config = {}
@@ -38,10 +38,9 @@ Config.Server = {
     DiscordServerID  = "1392724197410869339",
     -- Replace with your guild ID.
 
-    -- REQUIRED. Paste your Discord bot token here.
-    DiscordBotToken  = "MTUwOTk0MTIxNDQ2NjY3NDgwOA.G0T22J.yOurIpAApk9c0I0z9nxbvkWaanPSa4R96jVPqQ",
-    -- I know my test token is here. But I dont care if you guys see it or not lol, won't affect anything.
-    -- Replace with your token.
+    -- REQUIRED. This is read from server.cfg using:
+    -- setr nex_queue_bot_token "YOUR_BOT_TOKEN_HERE"
+    DiscordBotToken  = "",
 
     -- Slots reserved off the top of `sv_maxclients` (e.g. set this to 2 to
     -- keep 2 slots free for staff bypass). Leave at 0 to use every slot.
