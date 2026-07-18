@@ -107,7 +107,7 @@ Config.Interface = {
 
     -- ── Theme ───────────────────────────────────────────────────────────
     -- One of: classic | banner | factset | boardingpass | compactbar | minimal | centered | cards
-    Theme           = "compactbar",
+    Theme           = "boardingpass",
 
     -- ── Labels (shown on cards, translate freely) ───────────────────────
     PosLabel        = "Position",
@@ -128,6 +128,36 @@ Config.Interface = {
         { title = "Discord",   url    = "https://discord.gg/nexdev"   },
         { title = "Wait List", action = "waitlist"                    }
     }
+}
+
+-- ────────────────────────────────────────────────────────────────────────────
+--  Boarding Pass theme — secondary config
+--  Only read when Config.Interface.Theme = "boardingpass". This theme draws a
+--  full airline ticket (blue header band, watermark, barcodes, tear-off stub)
+--  as a single image, with each player's live queue data baked in. Other
+--  themes ignore everything here.
+-- ────────────────────────────────────────────────────────────────────────────
+Config.BoardingPass = {
+    -- Accent colour of the header band and field labels — any "#rrggbb" hex.
+    -- A darker shade is derived automatically for the header gradient.
+    -- Default is a classic airline-ticket blue.
+    AccentColor = "#2f6bd8",
+
+    -- The "FROM" endpoint text (origin). The "TO" endpoint is always your
+    -- Config.Interface.ServerShortName.
+    OriginName  = "Lobby",
+
+    -- Small label printed above the tier in the header corner box.
+    ClassLabel  = "Priority",
+
+    -- Background watermark on the ticket body:
+    --   "icon"  → your Config.Interface.ServerIcon (fetched once at boot and
+    --             embedded — an SVG shown as an image can't load remote URLs,
+    --             so it must be embedded; falls back to the globe if unreachable)
+    --   "globe" → a faint globe drawn in SVG (no image needed)
+    --   "none"  → clean body, no watermark
+    Watermark        = "icon",
+    WatermarkOpacity = 0.10,
 }
 
 -- ────────────────────────────────────────────────────────────────────────────

@@ -5,7 +5,7 @@ server_only 'yes'
 
 name 'nex_queue'
 author 'NEX.dev (donk, wreckz, 6disr)'
-version '1.0.4'
+version '1.0.5'
 description 'NEX Queue - Advanced Discord Priority Queue with 8+ customizable themes'
 
 files {

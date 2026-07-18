@@ -54,7 +54,13 @@
         "priority_pts": "Priority Pts",
         "passenger": "Passenger",
         "time_waited": "Time Waited",
-        "boarding_class": "Boarding Class"
+        "boarding_class": "Boarding Class",
+        "flight": "Flight",
+        "seat": "Seat",
+        "from": "From",
+        "to": "To",
+        "date": "Date",
+        "scan_to_board": "SCAN AT GATE TO BOARD"
     },
     "waitlist": {
         "title": "Wait List",

@@ -10,6 +10,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 > workflow tags the version, pulls these notes via `detect-version-bump.mjs`
 > (`curatedNotes()`), and posts them to Discord. With no matching section it falls
 > back to auto-generated notes parsed from commit messages.
+## v1.0.5
+
+### Changed
+- Plane Boarding  Pass Template Overhaul
+
 
 ## v1.0.4
 

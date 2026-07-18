@@ -379,7 +379,9 @@ AddEventHandler("playerConnecting", function(name, kick, defer)
                         subtitle       = Config.Interface.ServerShortName,
                         header         = Config.Interface.Header,
                         banner         = Config.Interface.BannerImage,
+                        boardingPass   = Config.BoardingPass,
                         brandIcon      = Config.Interface.ServerIcon,
+                        brandIconData  = NexBrandIconData,
                         avatar         = avatarUrl,
                         discordTag     = discordTag,
                         position       = pos,
@@ -545,6 +547,31 @@ Citizen.CreateThread(function()
     -- resource was restarted mid-session.
     System_Base_Hostname = (GetConvar("sv_hostname", "FXServer")):gsub("^%[%d+%]%s*", "")
     UpdateHostnameTag()
+
+    -- Prefetch the server icon as an embedded data URI for the boarding-pass
+    -- watermark. An SVG rendered as an <img> (which is how the connect card
+    -- draws it) can't fetch remote URLs, so the bytes must be inlined. This is
+    -- best-effort: on failure the ticket falls back to the drawn globe.
+    if Config.Interface.Theme == "boardingpass"
+       and (Config.BoardingPass and Config.BoardingPass.Watermark or "icon") == "icon"
+       and Config.Interface.ServerIcon and Config.Interface.ServerIcon ~= "" then
+        local iconUrl = Config.Interface.ServerIcon
+        local ip = promise.new()
+        PerformHttpRequest(iconUrl, function(code, body)
+            if code == 200 and body and #body > 0 then ip:resolve(body) else ip:resolve(nil) end
+        end, "GET")
+        local iconBody = Citizen.Await(ip)
+        if iconBody then
+            local mime, lower = "image/png", iconUrl:lower()
+            if     lower:find("%.jpe?g") then mime = "image/jpeg"
+            elseif lower:find("%.gif")   then mime = "image/gif"
+            elseif lower:find("%.webp")  then mime = "image/webp" end
+            NexBrandIconData = "data:" .. mime .. ";base64," .. NexB64(iconBody)
+            SystemLog("SUCCESS", "Boarding-pass watermark icon cached.")
+        else
+            SystemLog("INFO", "Could not fetch ServerIcon for watermark; using globe fallback.")
+        end
+    end
 
     UpdateGuildCache()
     CleanLiveFeedChannel()

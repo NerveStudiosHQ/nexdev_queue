@@ -29,6 +29,17 @@ Then edit `Config.Interface` to match your branding (`ServerShortName`, `Title`,
 
 > Tip: enable Discord Developer Mode → right-click → **Copy ID** to grab any role/guild/channel ID.
 
+### Boarding-pass extras
+
+The `boardingpass` theme draws a full airline ticket — blue header band, watermark, real barcodes, dashed perforation and a tear-off stub — as a single SVG image with each player's live queue data baked in (passenger = Discord name, from → to = Lobby → your server, position/flight/priority/date, tier in the corner). The card renders on the FiveM connect screen (CEF), which draws SVG natively. Tune it with `Config.BoardingPass`:
+
+| Field | What it does |
+|---|---|
+| `AccentColor` | Header band + label colour (`#rrggbb`). A darker gradient shade is derived automatically. |
+| `OriginName` | The `FROM` text (origin). `TO` is always your `ServerShortName`. |
+| `ClassLabel` | Small label above the tier in the header corner (e.g. `Priority`). |
+| `Watermark` / `WatermarkOpacity` | Body watermark: `"icon"` (your `ServerIcon`, embedded at boot), `"globe"` (drawn, no image), or `"none"`. Falls back to the globe if the icon can't be fetched. |
+
 ## Themes
 
 Pick one with `Config.Interface.Theme = "..."`:
@@ -38,7 +49,7 @@ Pick one with `Config.Interface.Theme = "..."`:
 | `classic` | Centered server hero icon + 3-column metrics row |
 | `banner` | Wide banner inside card + centered emoji bullet status |
 | `factset` | "Connecting to" subhead + tabular FactSet |
-| `boardingpass` | Airline ticket — Origin ✈ Destination + flight stat grid |
+| `boardingpass` | Airline ticket — banner + Origin ✈ Destination + flight stat grid + barcode (see `Config.BoardingPass`) |
 | `compactbar` | Avatar+name+inline buttons row, bullet list with right-aligned values |
 | `minimal` | Plain "You are in the queue!" + 3 short text rows |
 | `centered` | Hero identity card — name dominant, bold position |

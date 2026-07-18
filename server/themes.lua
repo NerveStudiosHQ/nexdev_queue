@@ -4,6 +4,7 @@
 --   ctx.subtitle         string  Server short name / sub-brand
 --   ctx.header           string  Long header text (e.g. "<Server> Queue")
 --   ctx.banner           string  Banner image url (only shown by `banner`/`compactbar`)
+--   ctx.boardingPass     table   Boarding-pass secondary config (banner + SVG accents)
 --   ctx.brandIcon        string  Server logo url (hero/subhead icon for themes that use one)
 --   ctx.avatar           string  Connecting player's Discord avatar url
 --   ctx.discordTag       string  Player discord display name
@@ -188,90 +189,210 @@ end
 
 -- ──────────────────────────────────────────────────────────────────────────────
 -- Theme: boardingpass
--- Airline-ticket aesthetic: Origin → ✈ → Destination + flight stat grid.
+-- A full airline-ticket rendered as a single inline SVG image (blue header
+-- band, brand/globe watermark, real barcodes, dashed perforation + stub).
+-- This card is shown via defer.presentCard() on the FiveM connect screen,
+-- which renders through CEF/Chromium — so SVG data URIs draw correctly.
+-- The player's live queue data is baked into the SVG each refresh.
 -- ──────────────────────────────────────────────────────────────────────────────
+
+-- Base64 encoder (global so server.lua can reuse it for the watermark icon).
+-- Relies on Lua 5.4 bitwise operators (fxmanifest sets lua54 'yes').
+local B64C = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+function NexB64(data)
+    local out, n, i = {}, #data, 1
+    while i <= n do
+        local a = string.byte(data, i)
+        local b = string.byte(data, i + 1)
+        local c = string.byte(data, i + 2)
+        local n1 = a >> 2
+        local n2 = ((a & 0x3) << 4) | ((b or 0) >> 4)
+        local n3 = b and (((b & 0xF) << 2) | ((c or 0) >> 6)) or 64
+        local n4 = c and (c & 0x3F) or 64
+        out[#out + 1] = B64C:sub(n1 + 1, n1 + 1)
+        out[#out + 1] = B64C:sub(n2 + 1, n2 + 1)
+        out[#out + 1] = (n3 == 64) and "=" or B64C:sub(n3 + 1, n3 + 1)
+        out[#out + 1] = (n4 == 64) and "=" or B64C:sub(n4 + 1, n4 + 1)
+        i = i + 3
+    end
+    return table.concat(out)
+end
+
+-- Escape a string for inclusion in SVG/XML text.
+local function xmlEscape(s)
+    s = tostring(s or "")
+    s = s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
+         :gsub('"', "&quot;"):gsub("'", "&apos;")
+    return s
+end
+
+-- Multiply an "#rrggbb" hex colour toward black by factor f (0..1).
+local function darken(hex, f)
+    hex = tostring(hex or ""):gsub("#", "")
+    if #hex < 6 then return "#0a2a8c" end
+    local r = tonumber(hex:sub(1, 2), 16) or 0
+    local g = tonumber(hex:sub(3, 4), 16) or 0
+    local b = tonumber(hex:sub(5, 6), 16) or 0
+    return string.format("#%02x%02x%02x", math.floor(r * f), math.floor(g * f), math.floor(b * f))
+end
+
+local PLANE_PATH = "M480 192H268L160 32h-48l56 160H72l-32-48H8l24 112-24 112h32l32-48h96l-56 160h48l108-160h212c18 0 32-14 32-32v-64c0-18-14-32-32-32z"
+
+-- Deterministic-ish bar patterns so barcodes look real without randomness.
+local V_BARS = { 3, 2, 4, 2, 3, 2, 5, 2, 3, 2, 4, 3, 2, 3, 5, 2, 3, 2, 4, 2, 3, 2, 4, 3, 2, 3, 2, 3 }
+local H_BARS = { 3, 2, 4, 2, 3, 2, 4, 2, 3, 2, 4, 3, 2, 3, 2, 4, 2, 3 }
+
+-- Vertical barcode: horizontal bars stacked down a narrow column.
+local function vBarcode(x, y, w, gap, col)
+    local parts, cy = {}, y
+    for _, h in ipairs(V_BARS) do
+        parts[#parts + 1] = ('<rect x="%d" y="%d" width="%d" height="%d"/>'):format(x, cy, w, h)
+        cy = cy + h + gap
+    end
+    return '<g fill="' .. col .. '">' .. table.concat(parts) .. '</g>'
+end
+
+-- Horizontal barcode: vertical bars laid across a row.
+local function hBarcode(x, y, h, gap, col)
+    local parts, cx = {}, x
+    for _, w in ipairs(H_BARS) do
+        parts[#parts + 1] = ('<rect x="%d" y="%d" width="%d" height="%d"/>'):format(cx, y, w, h)
+        cx = cx + w + gap
+    end
+    return '<g fill="' .. col .. '">' .. table.concat(parts) .. '</g>'
+end
+
+-- Faint globe drawn as SVG (fallback watermark; no external image needed).
+local function globeSVG(cx, cy, r, col)
+    local g = { ('<circle cx="%d" cy="%d" r="%d" fill="none" stroke="%s" stroke-width="2"/>'):format(cx, cy, r, col) }
+    for _, rxf in ipairs({ 0.35, 0.7 }) do
+        g[#g + 1] = ('<ellipse cx="%d" cy="%d" rx="%d" ry="%d" fill="none" stroke="%s" stroke-width="2"/>')
+            :format(cx, cy, math.floor(r * rxf), r, col)
+    end
+    for _, dyf in ipairs({ -0.55, -0.2, 0.2, 0.55 }) do
+        local dy = r * dyf
+        local w = math.sqrt(r * r - dy * dy)
+        g[#g + 1] = ('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="%s" stroke-width="2"/>')
+            :format(math.floor(cx - w), math.floor(cy + dy), math.floor(cx + w), math.floor(cy + dy), col)
+    end
+    g[#g + 1] = ('<circle cx="%d" cy="%d" r="%d" fill="%s" opacity="0.12"/>'):format(cx, cy, r, col)
+    return '<g clip-path="url(#main)">' .. table.concat(g) .. '</g>'
+end
+
+local function svgLabel(x, y, text, col)
+    return ('<text x="%d" y="%d" font-size="11" font-weight="700" letter-spacing="1.2" fill="%s">%s</text>')
+        :format(x, y, col, text)
+end
+local function svgValue(x, y, text, size)
+    return ('<text x="%d" y="%d" font-size="%d" font-weight="800" fill="#132437">%s</text>')
+        :format(x, y, size, text)
+end
+
+-- Build the full boarding-pass SVG string for a player's ctx.
+local function buildTicketSVG(ctx, bp)
+    local accent   = (bp.AccentColor and bp.AccentColor ~= "" and bp.AccentColor) or "#2f6bd8"
+    local accentLo = darken(accent, 0.42)
+    local labelCol = accent
+
+    local function UP(s) return string.upper(tostring(s or "")) end
+    local function LB(key) return xmlEscape(UP(L(key))) .. " :" end
+
+    local originNm  = (bp.OriginName and bp.OriginName ~= "" and bp.OriginName) or L("card.lobby")
+    local subtitle  = tostring(ctx.subtitle or "")
+    local passenger = xmlEscape(UP(ctx.discordTag))
+    local fromTxt   = xmlEscape(UP(originNm))
+    local toTxt     = xmlEscape(UP(subtitle))
+    local fromShort = xmlEscape(UP(originNm:match("%S+") or originNm))
+    local toShort   = xmlEscape(UP(subtitle:match("%S+") or subtitle))
+    local posTxt    = ctx.position .. " / " .. ctx.queueSize
+    local flightTxt = "NX " .. string.format("%04d", ctx.position)
+    local prioTxt   = tostring(ctx.priorityPoints)
+    local dateTxt   = UP(os.date("%d %b"))
+    local tierTxt   = xmlEscape(UP(ctx.tierName))
+    local classLbl  = xmlEscape(UP((bp.ClassLabel and bp.ClassLabel ~= "" and bp.ClassLabel) or L("card.priority_word")))
+    local title     = xmlEscape(L("card.boarding_pass"))
+
+    -- Watermark: server icon (embedded data URI) → globe → none.
+    local mode = bp.Watermark or "icon"
+    local watermark
+    if mode ~= "none" and ctx.brandIconData and ctx.brandIconData ~= "" then
+        watermark = ('<g clip-path="url(#main)" opacity="%s"><image xlink:href="%s" x="230" y="90" width="180" height="180" preserveAspectRatio="xMidYMid meet"/></g>')
+            :format(tostring(bp.WatermarkOpacity or 0.10), ctx.brandIconData)
+    elseif mode == "none" then
+        watermark = ""
+    else
+        watermark = globeSVG(320, 185, 120, "#c9d3e2")
+    end
+
+    local s = {}
+    s[#s + 1] = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 860 300" font-family="Arial, Helvetica, sans-serif">'
+    s[#s + 1] = '<defs>'
+    s[#s + 1] = ('<linearGradient id="hdr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>')
+        :format(accentLo, accent)
+    s[#s + 1] = '<linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef2f7"/><stop offset="1" stop-color="#ffffff"/></linearGradient>'
+    s[#s + 1] = '<clipPath id="main"><rect x="0" y="0" width="612" height="300"/></clipPath>'
+    s[#s + 1] = '</defs>'
+
+    -- grounds + watermark + header band
+    s[#s + 1] = '<rect x="0" y="0" width="860" height="300" rx="10" fill="url(#body)"/>'
+    s[#s + 1] = watermark
+    s[#s + 1] = '<rect x="0" y="0" width="860" height="64" fill="url(#hdr)"/>'
+
+    -- header: airplane + title
+    s[#s + 1] = ('<g transform="translate(24,14) scale(0.072)"><path d="%s" fill="#ffffff"/></g>'):format(PLANE_PATH)
+    s[#s + 1] = ('<text x="86" y="42" font-size="28" font-weight="800" letter-spacing="1.5" fill="#ffffff">%s</text>'):format(title)
+
+    -- header corner boxes (main + stub): class label + tier
+    for _, bx in ipairs({ 470, 700 }) do
+        local cxb = bx + 59
+        s[#s + 1] = ('<rect x="%d" y="14" width="118" height="36" rx="4" fill="none" stroke="#ffffff" stroke-width="1.5"/>'):format(bx)
+        s[#s + 1] = ('<text x="%d" y="30" font-size="11" font-weight="700" letter-spacing="1.5" fill="#fff" text-anchor="middle">%s</text>'):format(cxb, classLbl)
+        s[#s + 1] = ('<text x="%d" y="45" font-size="12" font-weight="800" letter-spacing="1" fill="#fff" text-anchor="middle">%s</text>'):format(cxb, tierTxt)
+    end
+
+    -- left vertical barcode
+    s[#s + 1] = vBarcode(20, 96, 26, 3, "#14243a")
+
+    -- main fields
+    s[#s + 1] = svgLabel(95, 110, LB("card.passenger"),     labelCol) .. svgValue(95, 134, passenger, 21)
+    s[#s + 1] = svgLabel(95, 164, LB("card.time_waited"),   labelCol) .. svgValue(95, 188, xmlEscape(ctx.elapsed), 21)
+    s[#s + 1] = svgLabel(330, 110, LB("card.from"),         labelCol) .. svgValue(330, 134, fromTxt, 21)
+    s[#s + 1] = svgLabel(330, 164, LB("card.to"),           labelCol) .. svgValue(330, 188, toTxt, 21)
+
+    -- bottom row
+    s[#s + 1] = svgLabel(95, 232, LB("card.position_word"), labelCol) .. svgValue(95, 256, posTxt, 18)
+    s[#s + 1] = svgLabel(200, 232, LB("card.flight"),       labelCol) .. svgValue(200, 256, flightTxt, 18)
+    s[#s + 1] = svgLabel(330, 232, LB("card.priority_word"),labelCol) .. svgValue(330, 256, prioTxt, 18)
+    s[#s + 1] = svgLabel(440, 232, LB("card.date"),         labelCol) .. svgValue(440, 256, dateTxt, 18)
+
+    -- perforation
+    s[#s + 1] = '<line x1="618" y1="8" x2="618" y2="292" stroke="#9fb0c7" stroke-width="2" stroke-dasharray="6 6"/>'
+
+    -- stub
+    s[#s + 1] = svgLabel(648, 110, LB("card.passenger"), labelCol) .. svgValue(648, 136, passenger, 20)
+    s[#s + 1] = svgLabel(648, 176, LB("card.from"), labelCol)
+        .. ('<text x="648" y="200" font-size="17" font-weight="800" fill="#132437">%s</text>'):format(fromShort)
+    s[#s + 1] = ('<g transform="translate(726,182) scale(0.03)"><path d="%s" fill="%s"/></g>'):format(PLANE_PATH, accent)
+    s[#s + 1] = svgLabel(770, 176, LB("card.to"), labelCol)
+        .. ('<text x="770" y="200" font-size="17" font-weight="800" fill="#132437">%s</text>'):format(toShort)
+    s[#s + 1] = svgLabel(648, 238, LB("card.date"), labelCol) .. svgValue(648, 262, dateTxt, 18)
+    s[#s + 1] = hBarcode(742, 205, 44, 3, "#14243a")
+
+    s[#s + 1] = '</svg>'
+    return table.concat(s)
+end
+
 function NexThemes.boardingpass(ctx)
-    local body = {}
-    table.insert(body, {
-        type = "Container", separator = true, spacing = "Medium", items = {
-            { type = "TextBlock", text = L("card.boarding_pass"),
-              isSubtle = true, size = "Small",
-              horizontalAlignment = "Center", spacing = "None" },
-            { type = "TextBlock", text = ctx.subtitle,
-              weight = "Bolder", size = "ExtraLarge",
-              horizontalAlignment = "Center", spacing = "None" }
-        }
-    })
-    table.insert(body, {
-        type = "ColumnSet", spacing = "Medium",
-        columns = {
-            { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = L("card.lobby"), weight = "Bolder", size = "Large",
-                  horizontalAlignment = "Center" },
-                { type = "TextBlock", text = L("card.origin"), isSubtle = true, size = "Small",
-                  horizontalAlignment = "Center", spacing = "None" }
-            } },
-            { type = "Column", width = "auto", verticalContentAlignment = "Center", items = {
-                { type = "TextBlock", text = "✈", size = "ExtraLarge",
-                  horizontalAlignment = "Center" }
-            } },
-            { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = string.upper(ctx.subtitle),
-                  weight = "Bolder", size = "Large",
-                  horizontalAlignment = "Center", wrap = true },
-                { type = "TextBlock", text = L("card.destination"), isSubtle = true, size = "Small",
-                  horizontalAlignment = "Center", spacing = "None" }
-            } }
-        }
-    })
-    table.insert(body, {
-        type = "ColumnSet", separator = true, spacing = "Medium",
-        columns = {
-            { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = L("card.flight_status"),
-                  isSubtle = true, size = "Small" },
-                { type = "TextBlock",
-                  text = string.upper(ctx.position == 1 and ctx.labels.statusBoarding or ctx.labels.statusQueue),
-                  weight = "Bolder", spacing = "None" }
-            } },
-            { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = L("card.queue_position"),
-                  isSubtle = true, size = "Small", horizontalAlignment = "Center" },
-                { type = "TextBlock",
-                  text = ctx.position .. " " .. L("card.of") .. " " .. ctx.queueSize,
-                  weight = "Bolder", horizontalAlignment = "Center", spacing = "None" }
-            } },
-            { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = L("card.priority_pts"),
-                  isSubtle = true, size = "Small", horizontalAlignment = "Right" },
-                { type = "TextBlock", text = tostring(ctx.priorityPoints),
-                  weight = "Bolder", horizontalAlignment = "Right", spacing = "None" }
-            } }
-        }
-    })
-    table.insert(body, {
-        type = "ColumnSet", spacing = "Medium",
-        columns = {
-            { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = L("card.passenger"),
-                  isSubtle = true, size = "Small" },
-                { type = "TextBlock", text = ctx.discordTag,
-                  weight = "Bolder", spacing = "None", wrap = true }
-            } },
-            { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = L("card.time_waited"),
-                  isSubtle = true, size = "Small", horizontalAlignment = "Center" },
-                { type = "TextBlock", text = ctx.elapsed,
-                  weight = "Bolder", horizontalAlignment = "Center", spacing = "None" }
-            } },
-            { type = "Column", width = "stretch", items = {
-                { type = "TextBlock", text = L("card.boarding_class"),
-                  isSubtle = true, size = "Small", horizontalAlignment = "Right" },
-                { type = "TextBlock", text = ctx.tierName,
-                  weight = "Bolder", horizontalAlignment = "Right", spacing = "None" }
-            } }
-        }
-    })
+    local bp  = ctx.boardingPass or {}
+    local svg = buildTicketSVG(ctx, bp)
+    local body = { {
+        type    = "Image",
+        url     = "data:image/svg+xml;base64," .. NexB64(svg),
+        size    = "Stretch",
+        horizontalAlignment = "Center",
+        spacing = "None",
+        altText = L("card.boarding_pass")
+    } }
     appendIf(body, actionSet(ctx, "Center"))
     return body
 end

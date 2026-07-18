@@ -54,7 +54,13 @@
         "priority_pts": "Pts prioridad",
         "passenger": "Pasajero",
         "time_waited": "Tiempo esperado",
-        "boarding_class": "Clase de embarque"
+        "boarding_class": "Clase de embarque",
+        "flight": "Vuelo",
+        "seat": "Asiento",
+        "from": "Desde",
+        "to": "Hacia",
+        "date": "Fecha",
+        "scan_to_board": "ESCANEAR EN PUERTA PARA EMBARCAR"
     },
     "waitlist": {
         "title": "Lista de espera",
