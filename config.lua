@@ -3,7 +3,7 @@
 -- ════════════════════════════════════════════════════════════════════════════
 --   Quick start
 --     1.  Set your Discord bot token in server.cfg:
---         setr nex_queue_bot_token "YOUR_BOT_TOKEN_HERE"
+--         setr nexdev_queue_bot_token "YOUR_BOT_TOKEN_HERE"
 --         The bot must already be a member of your guild.
 --     2.  Replace every "REPLACE_ME_*" placeholder below with the matching
 --         Discord ID from your guild (enable Discord Developer Mode → right
@@ -39,7 +39,7 @@ Config.Server = {
     -- Replace with your guild ID.
 
     -- REQUIRED. This is read from server.cfg using:
-    -- setr nex_queue_bot_token "YOUR_BOT_TOKEN_HERE"
+    -- setr nexdev_queue_bot_token "YOUR_BOT_TOKEN_HERE"
     DiscordBotToken  = "",
 
     -- Slots reserved off the top of `sv_maxclients` (e.g. set this to 2 to
@@ -124,7 +124,7 @@ Config.Interface = {
     --                                            the other players in queue
     -- Set Buttons = {} to hide them all.
     Buttons = {
-        { title = "Shop",      url    = "https://nexdevelopment.xyz/" },
+        { title = "Shop",      url    = "https://nexdev.store/" },
         { title = "Discord",   url    = "https://discord.gg/nexdev"   },
         { title = "Wait List", action = "waitlist"                    }
     }

@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to **nex_queue** are documented here. The top entry is what
+All notable changes to **nexdev_queue** are documented here. The top entry is what
 gets published to the GitHub release and the Discord announcement, so keep it
 curated. Format follows [Keep a Changelog](https://keepachangelog.com/) and this
 project adheres to [Semantic Versioning](https://semver.org/).
@@ -19,7 +19,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ## v1.0.4
 
 ### Changed
-- Discord bot token loading now uses a queue-specific server convar: `setr nex_queue_bot_token "YOUR_BOT_TOKEN_HERE"`. The queue no longer expects a token hardcoded in `config.lua`.
+- Discord bot token loading now uses a queue-specific server convar: `setr nexdev_queue_bot_token "YOUR_BOT_TOKEN_HERE"`. The queue no longer expects a token hardcoded in `config.lua`.
 
 ## v1.0.3
 

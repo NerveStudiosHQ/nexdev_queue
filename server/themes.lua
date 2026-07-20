@@ -39,7 +39,7 @@ local function actions(ctx)
             table.insert(list, {
                 type  = "Action.Submit",
                 title = b.title,
-                data  = { nex_action = "show_waitlist" }
+                data  = { nexdev_action = "show_waitlist" }
             })
         elseif b.url and b.url ~= "" then
             table.insert(list, { type = "Action.OpenUrl", title = b.title, url = b.url })
@@ -721,7 +721,7 @@ function BuildWaitlistPage(ctx)
         actions = { {
             type  = "Action.Submit",
             title = L("waitlist.back"),
-            data  = { nex_action = "show_main" }
+            data  = { nexdev_action = "show_main" }
         } }
     })
 

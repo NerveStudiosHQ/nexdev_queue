@@ -9,7 +9,7 @@ local System_Base_Hostname = nil
 local DiscordBotToken      = ''
 
 local function ResolveDiscordBotToken()
-    local token = GetConvar("nex_queue_bot_token", "")
+    local token = GetConvar("nexdev_queue_bot_token", "")
     if token and token ~= '' then
         return token
     end
@@ -98,7 +98,7 @@ local function ValidateConfig()
     local token = DiscordBotToken
     if not token or token == "" or token:find("REPLACE_ME") or token == "INVALID" or token == "YOUR_TOKEN" then
         System_Boot_Error = L("boot.token_missing")
-        SystemLog("ERROR", "Discord bot token is not configured. Set convar: setr nex_queue_bot_token \"YOUR_BOT_TOKEN_HERE\".")
+        SystemLog("ERROR", "Discord bot token is not configured. Set convar: setr nexdev_queue_bot_token \"YOUR_BOT_TOKEN_HERE\".")
         return false
     end
     local guild = Config.Server.DiscordServerID
@@ -187,11 +187,11 @@ end
 -- ──────────────────────────────────────────────────────────────────────────────
 
 function SaveQueueToDatabase()
-    SetResourceKvp("nex_queue_cache", json.encode({ timestamp = os.time(), queue = Queue_Database }))
+    SetResourceKvp("nexdev_queue_cache", json.encode({ timestamp = os.time(), queue = Queue_Database }))
 end
 
 function LoadQueueFromDatabase()
-    local raw = GetResourceKvpString("nex_queue_cache")
+    local raw = GetResourceKvpString("nexdev_queue_cache")
     if raw then
         local decoded = json.decode(raw)
         if decoded and decoded.timestamp and (os.time() - decoded.timestamp) < (Config.Server.DataExpiry or 600) then
@@ -425,7 +425,7 @@ AddEventHandler("playerConnecting", function(name, kick, defer)
                         -- Static waitlist page. No clock tick, doesn't auto-refresh.
                         local card = BuildWaitlistPage(ctx)
                         defer.presentCard(json.encode(card), function(submit)
-                            if submit and submit.nex_action == "show_main" then
+                            if submit and submit.nexdev_action == "show_main" then
                                 viewMode = "main"
                             end
                         end)
@@ -440,7 +440,7 @@ AddEventHandler("playerConnecting", function(name, kick, defer)
                         -- Main themed card. Refreshes every RefreshRate ms.
                         local card = BuildNexCard(Config.Interface.Theme or "classic", ctx)
                         defer.presentCard(json.encode(card), function(submit)
-                            if submit and submit.nex_action == "show_waitlist" then
+                            if submit and submit.nexdev_action == "show_waitlist" then
                                 viewMode = "waitlist"
                             end
                         end)

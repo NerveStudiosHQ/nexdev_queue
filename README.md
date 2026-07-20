@@ -6,8 +6,8 @@ Advanced Discord priority queue for FiveM with 8+ customizable card themes.
 
 ## Install
 
-1. Drop the `nex_queue` folder into your `resources` directory.
-2. Add `ensure nex_queue` to your `server.cfg`.
+1. Drop the `nexdev_queue` folder into your `resources` directory.
+2. Add `ensure nexdev_queue` to your `server.cfg`.
 3. Invite your Discord bot to your guild with the **View Channels**, **Send Messages**, **Manage Messages**, and **Read Member List** permissions.
 4. Paste the bot token into `Config.Server.DiscordBotToken` in `config.lua`.
 
@@ -60,11 +60,11 @@ Restart the resource after changing the theme.
 ## Runtime exports
 
 ```lua
-exports.nex_queue:GetNexQueueCount()        -- total players in queue
-exports.nex_queue:GetNexQueueFullList()     -- sorted list of waiters
-exports.nex_queue:GetPlayerNexStatus(src)   -- per-player snapshot
-exports.nex_queue:GetNexThemeList()         -- list of valid theme names
-exports.nex_queue:SetNexActiveTheme("neon") -- swap themes without restart
+exports.nexdev_queue:GetNexQueueCount()        -- total players in queue
+exports.nexdev_queue:GetNexQueueFullList()     -- sorted list of waiters
+exports.nexdev_queue:GetPlayerNexStatus(src)   -- per-player snapshot
+exports.nexdev_queue:GetNexThemeList()         -- list of valid theme names
+exports.nexdev_queue:SetNexActiveTheme("neon") -- swap themes without restart
 ```
 
 ## Support
