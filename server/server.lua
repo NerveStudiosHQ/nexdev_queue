@@ -52,7 +52,7 @@ local function SystemLog(level, msg)
     if level == "INFO"        then color = "^5"
     elseif level == "SUCCESS" then color = "^2"
     elseif level == "ERROR"   then color = "^1" end
-    print(string.format("%s[NEX-Queue] [%s] [%s] %s^7", color, timestamp, level, msg))
+    print(string.format("%s[nexdev_queue] [%s] [%s] %s^7", color, timestamp, level, msg))
 end
 
 local function FormatElapsed(seconds)
@@ -577,7 +577,7 @@ Citizen.CreateThread(function()
     CleanLiveFeedChannel()
     Wait(3000)
     System_Boot_Complete = true
-    SystemLog("SUCCESS", "NEX Queue is online.")
+    SystemLog("SUCCESS", "NEX.dev Queue is online.")
     DispatchLiveFeed()
 
     while true do

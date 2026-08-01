@@ -1,4 +1,4 @@
--- NEX Queue — Theme Library
+-- NEX.dev Queue — Theme Library
 -- Each theme returns an AdaptiveCard 1.5 body. Themes receive a `ctx` table:
 --   ctx.title            string  Card title (server brand)
 --   ctx.subtitle         string  Server short name / sub-brand

@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
---   NEX Queue — Configuration
+--   NEX.dev Queue — Configuration
 -- ════════════════════════════════════════════════════════════════════════════
 --   Quick start
 --     1.  Set your Discord bot token in server.cfg:

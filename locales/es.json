@@ -6,7 +6,7 @@
         "guild_not_found": "Servidor mal configurado: no se encontró el servidor de Discord (404). Revisa Config.Server.DiscordServerID.",
         "bot_forbidden": "Servidor mal configurado: el bot de Discord no tiene permisos (403). Vuelve a invitar al bot a tu servidor.",
         "discord_unreachable": "Servidor mal configurado: no se pudo conectar con Discord (HTTP %s).",
-        "still_booting": "NEX Queue todavía se está iniciando. Inténtalo de nuevo en un momento."
+        "still_booting": "NEX.dev Queue todavía se está iniciando. Inténtalo de nuevo en un momento."
     },
     "connect": {
         "phase_connecting_title": "Estableciendo conexión",
@@ -15,7 +15,7 @@
         "phase_roles_sub": "Confirmando tu nivel de acceso y posición en la cola...",
         "phase_passed_title": "Todas las comprobaciones superadas",
         "phase_passed_sub": "Bienvenido — colocándote en la cola...",
-        "discord_required": "Discord debe estar abierto para unirte a la NEX Queue.",
+        "discord_required": "Discord debe estar abierto para unirte a la NEX.dev Queue.",
         "verification_failed": "La verificación falló. Únete a nuestro Discord.",
         "whitelist_only": "Este servidor es solo para la lista blanca."
     },
@@ -73,7 +73,7 @@
         "points_suffix": "pts"
     },
     "livefeed": {
-        "title": "📡 NEX Queue — Lista de espera en vivo",
+        "title": "📡 NEX.dev Queue — Lista de espera en vivo",
         "description": "Jugadores esperando actualmente un espacio.",
         "waitlist_size": "Tamaño de la lista",
         "players_suffix": "Jugadores",
@@ -83,7 +83,7 @@
         "theme": "Tema",
         "current_queue": "Cola actual",
         "empty": "_La cola está vacía actualmente._",
-        "footer_updated": "NEX Queue | Actualizado: %s",
+        "footer_updated": "NEX.dev Queue | Actualizado: %s",
         "row": "`#%s` **%s** (%s) - `Prio: %s`"
     }
 }

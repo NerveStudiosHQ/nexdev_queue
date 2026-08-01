@@ -6,7 +6,7 @@
         "guild_not_found": "Server misconfigured: Discord guild not found (404). Check Config.Server.DiscordServerID.",
         "bot_forbidden": "Server misconfigured: Discord bot lacks permissions (403). Re-invite the bot to your guild.",
         "discord_unreachable": "Server misconfigured: Could not reach Discord (HTTP %s).",
-        "still_booting": "NEX Queue is still booting. Please try again in a moment."
+        "still_booting": "NEX.dev Queue is still booting. Please try again in a moment."
     },
     "connect": {
         "phase_connecting_title": "Establishing connection",
@@ -15,7 +15,7 @@
         "phase_roles_sub": "Confirming your access tier and queue placement...",
         "phase_passed_title": "All checks passed",
         "phase_passed_sub": "Welcome — placing you in the queue...",
-        "discord_required": "Discord must be open to join the NEX Queue.",
+        "discord_required": "Discord must be open to join the NEX.dev Queue.",
         "verification_failed": "Verification failed. Join our Discord.",
         "whitelist_only": "This server is whitelist only."
     },
@@ -73,7 +73,7 @@
         "points_suffix": "pts"
     },
     "livefeed": {
-        "title": "📡 NEX Queue — Live Waitlist",
+        "title": "📡 NEX.dev Queue — Live Waitlist",
         "description": "Players currently waiting for a slot.",
         "waitlist_size": "Waitlist Size",
         "players_suffix": "Players",
@@ -83,7 +83,7 @@
         "theme": "Theme",
         "current_queue": "Current Queue",
         "empty": "_The queue is currently empty._",
-        "footer_updated": "NEX Queue | Updated: %s",
+        "footer_updated": "NEX.dev Queue | Updated: %s",
         "row": "`#%s` **%s** (%s) - `Prio: %s`"
     }
 }

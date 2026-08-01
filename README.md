@@ -1,4 +1,4 @@
-# NEX Queue
+# nexdev_queue
 
 Advanced Discord priority queue for FiveM with 8+ customizable card themes.
 
